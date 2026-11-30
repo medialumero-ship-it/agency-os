@@ -384,7 +384,9 @@ language sql stable security definer set search_path = public as $$
   select (to_jsonb(p) - 'client' - 'revenue' - 'revenue_gross' - 'revenue_source' - 'points' - 'point_calc'
           - 'created_by' - 'custom_fields')
          || jsonb_build_object('custom_fields', crm_safe_custom(p.custom_fields),
-              'minutes_locked', exists (select 1 from project_billing b where b.project_id = p.id and b.billable_at is not null))
+              'minutes_locked', exists (select 1 from project_billing b where b.project_id = p.id and b.billable_at is not null),
+              'can_delete', p.created_by = 'editor:' || crm_name()
+                            and not exists (select 1 from project_billing b where b.project_id = p.id and b.billable_at is not null))
   from projects p where crm_role() = 'editor' and p.editor = crm_name()
   union all
   -- everyone else's: only what the leaderboard and team view need (no titles, notes, links or dates)
@@ -421,9 +423,24 @@ begin
       insert into projects (id, period, raw_file, editor, status, final_video, notes, custom_fields, minutes, created_at, created_by)
       values (v_id, case when r->>'period' ~ '^\d{4}-\d{2}$' then r->>'period' end, r->'raw_file', me,
               coalesce(v_status, 'Assigned'), r->'final_video', r->'notes', crm_safe_custom(r->'custom_fields'), v_min,
-              now()::text, 'editor');
+              now()::text, 'editor:' || me);
     end if;
   end loop;
+end $$;
+
+create or replace function crm_editor_delete(p_id text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare me text := crm_name(); r projects;
+begin
+  if crm_role() is distinct from 'editor' then raise exception 'Editors only'; end if;
+  select * into r from projects where id = p_id and editor = me and created_by = 'editor:' || me
+    and not exists (select 1 from project_billing b where b.project_id = p_id and b.billable_at is not null);
+  if not found then return false; end if;
+  insert into project_bin (id, project_data, deleted_at, deleted_by)
+    values (r.id, (to_jsonb(r) - 'id') || jsonb_build_object('custom_fields', r.custom_fields), now()::text, 'editor:' || me)
+    on conflict (id) do update set project_data = excluded.project_data, deleted_at = excluded.deleted_at, deleted_by = excluded.deleted_by;
+  delete from projects where id = p_id;
+  return true;
 end $$;
 
 create or replace function crm_client_projects() returns setof jsonb
@@ -463,7 +480,7 @@ end $$;
 revoke execute on all functions in schema public from public, anon;
 grant execute on function crm_role(), crm_name(), crm_whoami(), crm_login(text,text,text), crm_logout(),
   crm_set_admin_password(text), crm_public_settings(), crm_rename_login(text,text,text), crm_set_client_rate(text,text,numeric),
-  crm_editor_projects(), crm_editor_save(jsonb), crm_client_projects(), crm_client_save(jsonb) to authenticated;
+  crm_editor_projects(), crm_editor_save(jsonb), crm_editor_delete(text), crm_client_projects(), crm_client_save(jsonb) to authenticated;
 
 -- Own login: an editor/client can see their own account name and change their own password
 do $$

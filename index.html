@@ -656,7 +656,7 @@
   .total-points { color: var(--amber); font-size: 15px; }
   .add-row-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: 600; border-top: 1px solid rgba(120,92,66,0.23); transition: all 0.15s; }
   .add-row-bar:hover { color: var(--green); background: rgba(181,83,30,0.03); }
-  .row-delete { opacity: 0; cursor: pointer; color: var(--text-muted); font-size: 16px; padding: 4px 8px; transition: all 0.15s; }
+  .row-delete { opacity: 0.45; cursor: pointer; color: var(--text-muted); font-size: 16px; padding: 4px 8px; transition: all 0.15s; }
   tr:hover .row-delete { opacity: 0.6; }
   .row-delete:hover { opacity: 1 !important; color: var(--red); }
   .dropdown-menu { position: fixed; background: var(--surface-2); border: 1px solid var(--border-bright); border-radius: 12px; padding: 6px; min-width: 200px; box-shadow: var(--shadow-lg); z-index: 500; max-height: 320px; overflow-y: auto; }
@@ -1581,7 +1581,7 @@
     revenue:'revenue', revenue_gross:'revenueGross', revenue_source:'revenueSource',
     points:'points', point_calc:'pointCalc', status:'status', deadline:'deadline',
     frameio:'frameio', final_video:'finalVideo', notes:'notes', rolled_from:'rolledFrom',
-    created_at:'createdAt', created_by:'createdBy', minutes:'minutes', minutes_locked:'minutesLocked'
+    created_at:'createdAt', created_by:'createdBy', minutes:'minutes', minutes_locked:'minutesLocked', can_delete:'canDelete'
   };
   const EXPENSE_FIELDS = {
     id:'id', period:'period', name:'name', usd:'usd', taka:'taka', bonus:'bonus', notes:'notes',
@@ -1882,7 +1882,7 @@
       if (rowDiff.upsert.length) {
         const dbRows = rowDiff.upsert.map(r => {
           const d = _projectToDb(r);
-          delete d.minutes_locked;
+          delete d.minutes_locked; delete d.can_delete;
           if (d.minutes === '' || d.minutes === undefined) d.minutes = null;
           d.updated_at = now;
           return d;
@@ -4082,7 +4082,7 @@
           const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
           const cells = cols.map(c => renderCell(r, c)).join('');
           const copyBtn = `<span class="row-action" onclick="event.stopPropagation();copyRow('${r.id}')" title="Copy row" style="cursor:pointer;opacity:0.4;margin-right:6px;font-size:13px">📋</span>`;
-          const delBtn = canDeleteRow(r) ? `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span>` : `<span style="opacity:0.25" title="Created by client">🔒</span>`;
+          const delBtn = canDeleteRow(r) ? `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span>` : `<span style="opacity:0.25" title="Only the admin can delete this row">🔒</span>`;
           html += `<tr data-row="${r.id}">${num}${cells}<td style="text-align:center;white-space:nowrap">${copyBtn}${delBtn}</td></tr>`;
         });
       }
@@ -4992,6 +4992,9 @@
   }
   function canDeleteRow(r) {
     if (!r) return false;
+    if (isAdmin()) return true;                     // admin can delete any row (it goes to the Bin)
+    if (isEditor()) return !!r.canDelete;          // editors: only rows they added, before it goes to the client
+    return false;
     // Client-created rows can only be deleted by that client
     if (r.createdBy && r.createdBy.startsWith('client:')) {
       const owner = r.createdBy.substring(7);
@@ -5008,7 +5011,17 @@
   function deleteRow(rowId) {
     const r = data.rows.find(x => x.id === rowId);
     if (!r) return;
-    if (!canDeleteRow(r)) { showToast('Only the row creator can delete this'); return; }
+    if (!canDeleteRow(r)) { showToast(isEditor() ? 'You can only delete rows you added yourself' : 'Only the admin can delete this row'); return; }
+    if (isEditor()) {
+      showConfirm('Delete this row?', 'Only do this if you added it by mistake. The admin can still restore it.', 'Delete', async () => {
+        const { data: done, error } = await db.rpc('crm_editor_delete', { p_id: rowId });
+        if (error || !done) { showToast(error ? 'Could not delete: ' + error.message : 'This row can no longer be deleted (it was sent to the client)'); await resyncMyProjects(); return; }
+        data.rows = data.rows.filter(x => x.id !== rowId);
+        if (_lastSaved) _lastSaved.rows = (_lastSaved.rows || []).filter(x => x.id !== rowId);
+        renderCRM(); showToast('Row deleted');
+      }, true);
+      return;
+    }
     showConfirm('Delete row?', 'This row will be moved to the recycle bin and can be restored within 45 days.', 'Delete', async () => {
       pushUndo();
       // Move to recycle bin
