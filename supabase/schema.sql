@@ -341,10 +341,9 @@ begin
 end $$;
 
 -- ───────────── Monthly goals ─────────────
--- The agency month runs from the 17th to the 16th (Bangladesh time), like the rest of the app.
+-- The agency month is a calendar month (1st to the last day, Bangladesh time), like the rest of the app.
 create or replace function crm_period_of(ts timestamptz) returns text language sql stable as $$
-  select to_char(case when extract(day from (ts at time zone 'Asia/Dhaka')) < 17
-                      then (ts at time zone 'Asia/Dhaka') - interval '1 month' else (ts at time zone 'Asia/Dhaka') end, 'YYYY-MM') $$;
+  select to_char(ts at time zone 'Asia/Dhaka', 'YYYY-MM') $$;
 
 -- A video that was with the client and comes back to work (anything but Done) = one client feedback.
 create or replace function crm_track_feedback() returns trigger
@@ -368,7 +367,7 @@ declare
 begin
   if r is null or r not in ('admin', 'editor') then return null; end if;
   if p_period !~ '^\d{4}-\d{2}$' then raise exception 'Bad month'; end if;
-  v_start := (p_period || '-17')::date; v_end := (v_start + interval '1 month' - interval '1 day')::date;
+  v_start := (p_period || '-01')::date; v_end := (v_start + interval '1 month' - interval '1 day')::date;
   select coalesce(goals, '{}'::jsonb) into cfg from settings where id = 'main';
   cfg := jsonb_build_object(
     'feedback', jsonb_build_object('on', coalesce((cfg #>> '{feedback,on}')::boolean, true),

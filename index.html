@@ -1657,7 +1657,7 @@
   }
   let session = null, currentPage = 'crm';
   let isSaving = false, pendingSave = false;
-  let selectedPeriod = null; // 'YYYY-MM' key representing the period START month (the 16th)
+  let selectedPeriod = null; // 'YYYY-MM' calendar month being viewed
 
   function showError(msg) {
     let bar = document.getElementById('errorBar');
@@ -2388,32 +2388,23 @@
   const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const MONTH_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-  // A period is keyed by its START year-month (the month containing the starting 16th).
-  // periodKey 'YYYY-MM' => period runs 16th of that month to 16th of next month.
+  // A period is a calendar month: 'YYYY-MM' runs from the 1st to the last day of that month.
   function periodKeyFor(date) {
     const d = new Date(date);
-    let y = d.getFullYear(), m = d.getMonth();
-    // The month runs through the 16th (inclusive) and resets on the 17th.
-    // So days 1–16 belong to the PREVIOUS month's period; day 17 starts the new one.
-    if (d.getDate() < 17) { m -= 1; if (m < 0) { m = 11; y -= 1; } }
-    return `${y}-${String(m+1).padStart(2,'0')}`;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
+  function daysInMonth(d) { d = d || new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); }
+  function ordinal(n) { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
   function currentPeriodKey() { return periodKeyFor(new Date()); }
   function activePeriodKey() { return selectedPeriod || currentPeriodKey(); }
-  // True during the final 7 days before the reset (the 17th) — editor standings hidden then
+  // True during the final week of the month (before the last day) — editor standings hidden then
   function isCompetitionBlackout() {
     if (activePeriodKey() !== currentPeriodKey()) return false;
-    const now = new Date();
-    const day = now.getDate();
-    // Period resets on the 17th; last 7 days = the 10th through 16th
-    return day >= 10 && day <= 16;
+    return isLeaderboardLocked();
   }
   function periodKeyToLabel(key) {
     const [y, m] = key.split('-').map(Number);
-    const startM = m - 1;
-    const endM = (startM + 1) % 12;
-    const endY = startM === 11 ? y + 1 : y;
-    return `16 ${MONTH_NAMES[startM]} – 16 ${MONTH_NAMES[endM]} ${endY !== y ? endY : y}`;
+    return `${MONTH_FULL[m - 1]} ${y}`;
   }
   function periodLabel() { return periodKeyToLabel(activePeriodKey()); }
 
@@ -2430,8 +2421,10 @@
     return [...new Set(keys)];
   }
 
-  function isLeaderboardLocked() { const d = new Date().getDate(); return d >= 9 && d <= 15; }
-  function daysUntilReveal() { return 16 - new Date().getDate(); }
+  // Final week: standings hidden from editors; results revealed on the last day of the month
+  function isLeaderboardLocked() { const d = new Date().getDate(), last = daysInMonth(); return d >= last - 7 && d < last; }
+  function daysUntilReveal() { return daysInMonth() - new Date().getDate(); }
+  function revealDayText() { return 'the ' + ordinal(daysInMonth()); }
 
   function populateLoginDropdown() {
     // Populate the team selector for new editor signup
@@ -2989,7 +2982,7 @@
     (data.rows || []).forEach(r => { if (r.period) periods.add(r.period); });
     Object.keys(data.expenses || {}).forEach(k => periods.add(k));
     // Do NOT snapshot the current period — it stays live so team changes reflect immediately.
-    // It gets snapshotted automatically when the period ends (rollover on the 17th).
+    // It gets snapshotted automatically when the month ends (rollover on the 1st).
     let created = 0;
     periods.forEach(pk => {
       if (!data.rosterHistory[pk]) {
@@ -3985,7 +3978,7 @@
     // Store for the floating robot mascot
     if (isCompetitionBlackout()) {
       robotMotivation.headline = 'Final week!';
-      robotMotivation.msg = 'Standings are hidden till the 16th. Grind hard! 🤫';
+      robotMotivation.msg = `Standings are hidden till ${revealDayText()}. Grind hard! 🤫`;
     } else {
       robotMotivation.headline = headline.replace(/<[^>]+>/g, '');
       robotMotivation.msg = robotMsg;
@@ -4001,13 +3994,13 @@
 
     if (teamPulseOpen) {
       html += `<div class="pulse-panel">`;
-      // Final-week blackout: hide standings in the last 7 days before the 16th (results reveal on the 16th)
+      // Final-week blackout: hide standings in the last week (results reveal on the last day of the month)
       if (isCompetitionBlackout()) {
         html += `<div class="pulse-compete tied" style="text-align:center">
           <div class="cmp-emoji">🤫</div>
           <div class="pulse-compete-msg">
             <div class="cmp-headline">Final week blackout</div>
-            <div class="cmp-sub">Standings are hidden until the 16th. Keep pushing, results drop then. Make them count!</div>
+            <div class="cmp-sub">Standings are hidden until ${revealDayText()}. Keep pushing, results drop then. Make them count!</div>
           </div>
         </div>`;
       } else {
@@ -5324,7 +5317,7 @@
     const container = document.getElementById('leaderboardContent');
     if (!isAdmin() && isLeaderboardLocked()) {
       const days = daysUntilReveal();
-      container.innerHTML = `<div class="locked-board"><div class="locked-icon">🔒</div><div class="locked-title">Results coming on the 16th</div><div class="locked-sub">The leaderboard is hidden for the final stretch. Keep pushing — rankings reveal in ${days} day${days===1?'':'s'}.</div></div>`;
+      container.innerHTML = `<div class="locked-board"><div class="locked-icon">🔒</div><div class="locked-title">Results coming on ${revealDayText()}</div><div class="locked-sub">The leaderboard is hidden for the final stretch. Keep pushing — rankings reveal in ${days} day${days===1?'':'s'}.</div></div>`;
       return;
     }
     const pk = activePeriodKey();
@@ -6893,7 +6886,7 @@
     r += `<div class="report-line"><strong>Net profit: <span class="report-num">৳ ${Math.round(profitTk).toLocaleString()}</span></strong> <span style="font-size:12.5px;color:var(--text-muted)">~$${(sellRate ? Math.round((profitTk/sellRate)*100)/100 : 0).toLocaleString()}</span></div>`;
     r += `<div class="report-line">Total points earned: <span class="report-num pts">${totalPts}</span></div>`;
     if (pendingCount > 0) {
-      r += `<div class="report-line" style="color:var(--amber);margin-top:4px"><em>Note: ${pendingCount} non-Done project${pendingCount===1?'':'s'} will auto-roll to next month on the 16th.</em></div>`;
+      r += `<div class="report-line" style="color:var(--amber);margin-top:4px"><em>Note: ${pendingCount} non-Done project${pendingCount===1?'':'s'} will move to next month on the 1st.</em></div>`;
     }
     if (topEditors.length) {
       r += `<div class="report-line" style="margin-top:8px"><strong>Top earners (from Done projects):</strong></div>`;
@@ -7094,14 +7087,14 @@
   }
 
   // Auto-download a full backup on the first admin login of each new period.
-  // Fires only for full admins (not food-only / leads-only), only on the 17th onwards.
+  // Fires only for full admins (not food-only / leads-only), on the 1st of the month.
   function maybeAutoBackupOnPeriodStart() {
     try {
       if (!isAdmin() || foodOnlyMode() || leadsOnlyMode() || pmOnlyMode()) return;
       const now = new Date();
       const day = now.getDate();
-      // Only trigger on the 17th (and only run once per period)
-      if (day !== 17) return;
+      // Only trigger on the 1st (and only run once per month)
+      if (day !== 1) return;
       const cur = currentPeriodKey();
       const key = 'agency_os_last_autobackup';
       const last = localStorage.getItem(key);
@@ -8780,7 +8773,7 @@
   function wlGoalsHtml() {
     const list = WL.goals || []; if (!list.length) return '';
     const total = list.reduce((a, r) => a + r.bonuses.reduce((x, b) => x + b.amount, 0), 0);
-    return `<div class="inv-card"><div class="inv-card-title">🎁 Goal bonuses ${WL.goalsFinal ? '' : '<span class="inv-hint">so far · final on the 17th</span>'}</div>
+    return `<div class="inv-card"><div class="inv-card-title">🎁 Goal bonuses ${WL.goalsFinal ? '' : '<span class="inv-hint">so far · final when the month ends</span>'}</div>
       <div class="table-scroll"><table class="wl-table"><thead><tr><th>Editor</th><th>Goals</th><th class="num">Bonus</th></tr></thead><tbody>
       ${list.map(r => `<tr><td>${ie(r.name)}</td><td>${r.bonuses.map(b => ie(b.goal)).join(', ')}</td><td class="num"><b>${glTaka(r.bonuses.reduce((x, b) => x + b.amount, 0))}</b></td></tr>`).join('')}
       </tbody><tfoot><tr><td>Total</td><td></td><td class="num">${glTaka(total)}</td></tr></tfoot></table></div></div>`;
@@ -8857,7 +8850,7 @@
     lines.push([], ['Thumbnails & scripts — all entries'], ['Date', 'Name', 'Role', 'Amount', 'Unit', 'Client', 'Note']);
     rows.slice().reverse().forEach(r => lines.push([r.work_date || '', r.person, (WL_ROLES[r.role] || {}).one || r.role, r.qty, (WL_ROLES[r.role] || {}).unit || '', r.client || '', r.note || '']));
     if ((WL.goals || []).length) {
-      lines.push([], ['Goal bonuses (BDT)' + (WL.goalsFinal ? '' : ' — so far, final on the 17th')], ['Editor', 'Goals', 'Bonus (BDT)']);
+      lines.push([], ['Goal bonuses (BDT)' + (WL.goalsFinal ? '' : ' — so far, final when the month ends')], ['Editor', 'Goals', 'Bonus (BDT)']);
       WL.goals.forEach(r => lines.push([r.name, r.bonuses.map(b => b.goal).join(' + '), r.bonuses.reduce((x, b) => x + b.amount, 0)]));
     }
     const csv = '﻿' + lines.map(l => l.map(q).join(',')).join('\r\n');
@@ -8968,7 +8961,7 @@
         <div class="wl-period-label">${glEsc(periodKeyToLabel(d.period))}${d.period === currentPeriodKey() ? ' <span>(this month)</span>' : ''}</div>
         <button class="btn btn-secondary btn-sm" onclick="glGo(1)" aria-label="Next month">›</button>
         <div style="flex:1"></div>
-        <span class="gl-clock">${d.final ? '🏁 Final results' : `⏳ ${d.days_left} day${d.days_left === 1 ? '' : 's'} left`}</span>
+        <span class="gl-clock">${d.final ? '🏁 Final results' : d.days_left === 0 ? '🔥 Last day!' : `⏳ ${d.days_left} day${d.days_left === 1 ? '' : 's'} left`}</span>
       </div>
       ${hero}
       <div class="gl-grid">
@@ -8976,7 +8969,7 @@
         ${card('deadline', '⏰', 'Never Late', 'Hit every deadline this month (sent to the client by the end of the deadline day).', dlRows)}
         ${card('minutes', '🔥', 'Minute Machine', 'Deliver the most minutes this month. Ties share the crown.', mnRows)}
       </div>
-      <div class="gl-foot">To qualify for Clean Cut and Never Late, deliver at least <b>${g.min_delivered}</b> video${g.min_delivered === 1 ? '' : 's'} this month. Feedback counts when a video in Client Review goes back to work instead of to Done. ${d.final ? '' : 'Results become final on the 17th.'}</div>
+      <div class="gl-foot">To qualify for Clean Cut and Never Late, deliver at least <b>${g.min_delivered}</b> video${g.min_delivered === 1 ? '' : 's'} this month. Feedback counts when a video in Client Review goes back to work instead of to Done. ${d.final ? '' : 'Results become final when the month ends.'}</div>
       ${isAdmin() ? glAdminPanel(g) : ''}`;
     // a little celebration for editors who are on track (once per month per browser)
     if (me) {

@@ -71,7 +71,7 @@ Three goals each month, with a bonus for everyone who hits them. Everyone can se
 - **Feedback is counted automatically.** A video that was in **Client Review** and goes back to work (anything except **Done**) counts as one client feedback. Admin can correct a count with **− / +** on the Clean Cut card.
 - **To qualify for Clean Cut and Never Late,** an editor must deliver at least **3** videos that month, so an idle month doesn't win.
 - **Admin sets the bonus amounts (in ৳)** and the rules under **⚙ Goal settings** at the bottom of the Goals page. Bonuses also appear in the **Work Log** and its Excel download.
-- **The month runs 17th to 16th.** Results become final on the 17th.
+- **The month is a calendar month** (the 1st to the last day). Results become final when the month ends.
 - **Editors only see names, counts and minutes,** never project titles, clients or prices. Bonus amounts are shown, because they're the prize.
 
 ## Who sees what
