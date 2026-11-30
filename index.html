@@ -1459,7 +1459,52 @@
   // Public project URL + publishable key (safe to be public — the database rules protect the data)
   const SUPABASE_URL = 'https://uxzcfocvkqlxhosdkxec.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_gRF1ZFJb-_Z1xesf8LIoHw_TPMtucp1';
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // If a computer's clock is wrong, the browser can keep using an expired sign-in key ("JWT expired").
+  // Any request rejected for that reason renews the key and is retried once, so people never get stuck.
+  const _isExpiredAuth = (status, body) => status === 401 && /jwt expired|token is expired|invalid jwt|PGRST30[13]/i.test(body || '');
+  let _renewing = null;
+  async function _renewKey() {
+    if (!_renewing) _renewing = (async () => {
+      const r = await db.auth.refreshSession();
+      if (r.error || !r.data || !r.data.session) {           // renewal impossible: start a fresh background session
+        try { await db.auth.signOut({ scope: 'local' }); } catch (e) {}
+        const a = await db.auth.signInAnonymously();
+        return a.data && a.data.session ? a.data.session.access_token : null;
+      }
+      return r.data.session.access_token;
+    })().finally(() => { setTimeout(() => { _renewing = null; }, 0); });
+    return _renewing;
+  }
+  async function _fetchWithRenew(input, init) {
+    const res = await fetch(input, init);
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (res.status !== 401 || url.includes('/auth/v1/')) return res;
+    const body = await res.clone().text().catch(() => '');
+    if (!_isExpiredAuth(res.status, body)) return res;
+    const token = await _renewKey().catch(() => null);
+    if (!token) return res;
+    const headers = new Headers((init && init.headers) || {});
+    headers.set('Authorization', 'Bearer ' + token);
+    return fetch(input, Object.assign({}, init, { headers }));
+  }
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: (i, o) => _fetchWithRenew(i, o) } });
+
+  // Tell people kindly when their computer's clock is wrong (the usual cause of "JWT expired")
+  function _checkClock(sess) {
+    try {
+      const tok = sess && sess.access_token; if (!tok) return;
+      const iat = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).iat;
+      const skewMin = Math.round((Date.now() / 1000 - iat) / 60);
+      const bar = document.getElementById('clockWarn');
+      if (Math.abs(skewMin) <= 5) { if (bar) bar.remove(); return; }
+      const off = Math.abs(skewMin) >= 90 ? Math.round(Math.abs(skewMin) / 60) + ' hours' : Math.abs(skewMin) + ' minutes';
+      const el = bar || Object.assign(document.createElement('div'), { id: 'clockWarn' });
+      el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#fdf1dc;color:#6b4508;border-top:1px solid #e9cf9a;padding:10px 16px;font:500 13.5px/1.45 Inter,system-ui,sans-serif;text-align:center';
+      el.textContent = `⏰ This computer's clock is about ${off} ${skewMin < 0 ? 'behind' : 'ahead'}. Agency OS will keep working, but please fix it: open Date & Time settings, turn on "Set time automatically" and "Set time zone automatically", then refresh.`;
+      if (!bar) document.body.appendChild(el);
+    } catch (e) {}
+  }
+  db.auth.onAuthStateChange((event, sess) => { if (sess && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) setTimeout(() => _checkClock(sess), 0); });
 </script>
 <script>
   const SESSION_KEY = 'agency_os_session_v4';
@@ -2388,8 +2433,13 @@
     _loggingIn = true;
     try {
       await ensureDbAuth();
-      const { data: r, error } = await db.rpc('crm_login', { p_role: role, p_name: name, p_pass: pass });
-      if (error) { fail(error.message); return; }
+      let { data: r, error } = await db.rpc('crm_login', { p_role: role, p_name: name, p_pass: pass });
+      if (error && /jwt|token|401|expired/i.test(error.message || '')) {
+        try { await db.auth.signOut({ scope: 'local' }); } catch (e) {}
+        await ensureDbAuth();
+        ({ data: r, error } = await db.rpc('crm_login', { p_role: role, p_name: name, p_pass: pass }));
+      }
+      if (error) { fail(/jwt|token|expired/i.test(error.message || '') ? "Couldn't connect. Check this computer's date & time are correct, then refresh the page." : error.message); return; }
       if (!r) { fail(); return; }
       if (role === 'admin') session = r.mode === 'food' ? { role:'admin', foodOnly:true } : r.mode === 'leads' ? { role:'admin', leadsOnly:true } : { role:'admin' };
       else if (role === 'editor') session = { role:'editor', editorName: r.name };
@@ -8387,6 +8437,7 @@
     let res = null;
     try {
       const pdfBase64 = doc.output('datauristring').split(',')[1];
+      await db.auth.refreshSession().catch(() => {});
       const r = await db.functions.invoke('send-invoice', { body: { to, replyTo: v.from.email, subject, message, filename: invFileName(v), pdfBase64, business: v.from.name } });
       res = r.error ? { error: (r.data && r.data.error) || r.error.message } : r.data;
     } catch (e) { res = { error: 'not_configured' }; }
