@@ -1232,6 +1232,53 @@
   .wl-hint select { padding:4px 8px; border:1px solid var(--border-bright); border-radius:8px; font-family:inherit; background:#fff; color:var(--text); }
   @media (max-width: 1100px) { .wl-form { grid-template-columns: 1fr 1fr 1fr; } .wl-note { grid-column: span 2; } .wl-form .inv-field { margin-bottom:12px; } .wl-add-btn { margin-bottom:12px; } }
   @media (max-width: 560px) { .wl-form { grid-template-columns: 1fr 1fr; } .wl-note { grid-column: 1 / -1; } .wl-add-btn { grid-column: 1 / -1; } .wl-grid { grid-template-columns: 1fr; } }
+
+  /* ===== Monthly goals ===== */
+  .gl-hero { display:flex; gap:18px; align-items:center; background: linear-gradient(120deg, #fff 0%, #fbeee5 100%); border:1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 22px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .gl-hero-emoji { font-size: 44px; line-height: 1; }
+  .gl-hero-title { font-size: 21px; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
+  .gl-hero-sub { font-size: 14px; color: var(--text-dim); margin-top: 4px; }
+  .gl-pill { display:inline-block; background: var(--accent); color:#fff; border-radius:999px; padding:3px 10px; font-size:12.5px; font-weight:700; margin-right:4px; }
+  .gl-clock { font-weight:700; color: var(--accent); background: var(--accent-soft); padding:6px 12px; border-radius:999px; font-size:13.5px; }
+  .gl-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap:14px; }
+  .gl-card { background: var(--surface); border:1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow-sm); min-width:0; }
+  .gl-card-head { display:flex; gap:12px; align-items:flex-start; margin-bottom: 10px; }
+  .gl-icon { font-size: 30px; line-height: 1; width:48px; height:48px; border-radius:14px; background: var(--accent-soft); display:flex; align-items:center; justify-content:center; flex:0 0 48px; }
+  .gl-title { font-size: 18px; font-weight: 800; color: var(--text); }
+  .gl-rule { font-size: 13px; color: var(--text-dim); margin-top:2px; line-height:1.4; }
+  .gl-bonus { margin-left:auto; white-space:nowrap; background:#fdf1dc; color:#7a4d06; border:1px solid #efd9a8; border-radius:999px; padding:4px 10px; font-size:12.5px; font-weight:700; }
+  .gl-rows { display:flex; flex-direction:column; }
+  .gl-row { display:grid; grid-template-columns: minmax(80px, 1fr) minmax(0, 1.6fr) auto; grid-template-areas: "name viz meta" "status status status"; gap: 4px 10px; align-items:center; padding: 9px 6px; border-top: 1px solid var(--border); }
+  .gl-row:first-child { border-top: 0; }
+  .gl-row > .gl-name { grid-area: name; } .gl-row > .gl-lives, .gl-row > .gl-dots, .gl-row > .gl-race { grid-area: viz; } .gl-row > .gl-meta { grid-area: meta; } .gl-row > .gl-status { grid-area: status; } .gl-row > .gl-adj { grid-area: meta; justify-self:end; }
+  .gl-row:has(.gl-adj) > .gl-meta { display:none; }
+  .gl-you { background: #fff7f0; border-radius: 10px; }
+  .gl-name { font-weight:700; color: var(--text); font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .gl-me { font-size:11px; font-weight:800; color:#fff; background: var(--accent); border-radius:6px; padding:1px 6px; margin-left:4px; vertical-align: middle; }
+  .gl-meta { font-size:13px; color: var(--text-dim); white-space:nowrap; text-align:right; }
+  .gl-status:empty { display:none; }
+  .gl-lives { font-size: 17px; letter-spacing: 1px; white-space:nowrap; overflow:hidden; }
+  .gl-life.gone { opacity:.35; filter: grayscale(1); }
+  .gl-dots { display:flex; gap:4px; flex-wrap:wrap; }
+  .gl-dot { width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; }
+  .gl-dot.ok { background:#e5f4ea; color:#23764a; } .gl-dot.miss { background:#fce9e6; color:#b0332a; } .gl-dot.soon { background:#f1ece6; color:#8c7d71; font-size:11px; }
+  .gl-num { font-size:13px; color: var(--text-dim); font-weight:600; }
+  .gl-race { height: 16px; background: #f3ece4; border-radius: 999px; overflow:hidden; }
+  .gl-bar { height:100%; border-radius:999px; background: linear-gradient(90deg, #d9773c, #b5531e); display:flex; justify-content:flex-end; align-items:center; font-size:12px; padding-right:3px; transition: width .6s ease; }
+  .gl-tag { display:inline-block; font-size:12px; font-weight:700; border-radius:999px; padding:3px 9px; }
+  .gl-tag.win { background:#fff3cf; color:#7a5a00; border:1px solid #ecd48a; } .gl-tag.on { background:#e5f4ea; color:#23764a; }
+  .gl-tag.warn { background:#fdf1dc; color:#96600c; } .gl-tag.out { background:#f1ece6; color:#8c7d71; } .gl-tag.wait { background:#eef1f5; color:#4a5866; }
+  .gl-adj button { width:28px; height:28px; border-radius:8px; border:1px solid var(--border-bright); background:#fff; color: var(--text); font-weight:800; cursor:pointer; margin-left:4px; }
+  .gl-adj button:hover { background: var(--accent-soft); }
+  .gl-foot { font-size:13px; color: var(--text-muted); margin: 14px 2px; line-height:1.5; }
+  .gl-admin { background: var(--surface); border:1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 18px; margin-top: 8px; }
+  .gl-admin summary { cursor:pointer; font-weight:700; color: var(--text); }
+  .gl-admin-grid { display:flex; flex-direction:column; gap:10px; margin:14px 0; font-size:14px; color: var(--text-dim); }
+  .gl-admin-grid input[type=number] { width:90px; padding:6px 8px; border:1px solid var(--border-bright); border-radius:8px; font-family:inherit; background:#fff; color: var(--text); }
+  .gl-confetti { position:fixed; inset:0; pointer-events:none; z-index:99997; overflow:hidden; }
+  .gl-confetti span { position:absolute; top:-12px; width:9px; height:14px; border-radius:2px; animation-name: glFall; animation-timing-function: cubic-bezier(.3,.6,.4,1); animation-fill-mode: forwards; }
+  @keyframes glFall { to { transform: translateY(110vh) rotate(720deg); opacity: .9; } }
+  @media (max-width: 560px) { .gl-grid { grid-template-columns: 1fr; } .gl-hero-title { font-size: 18px; } }
 </style>
 </head>
 <body>
@@ -1279,6 +1326,7 @@
     <div class="nav-tab active" data-page="crm" onclick="switchPage('crm')">Editors</div>
     <div class="nav-tab" data-page="clients" onclick="switchPage('clients')" id="clientsTab" style="display:none">Clients</div>
     <div class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">Leaderboard</div>
+    <div class="nav-tab" data-page="goals" onclick="switchPage('goals')" id="goalsTab" style="display:none">🏆 Goals</div>
     <div class="nav-tab" data-page="finance" onclick="switchPage('finance')" id="financeTab">Finance</div>
     <div class="nav-tab" data-page="leads" onclick="switchPage('leads')" id="leadsTab" style="display:none">Leads</div>
     <div class="nav-tab" data-page="invoices" onclick="switchPage('invoices')" id="invoicesTab" style="display:none">Invoices</div>
@@ -1360,6 +1408,12 @@
     <div id="financeContent"></div>
   </div>
 
+  <div class="page" id="page-goals">
+    <div class="section-header">
+      <div><div class="section-title">Monthly Goals</div><div class="section-sub">Hit a goal, earn a bonus. Everyone can see how everyone is doing.</div></div>
+    </div>
+    <div id="goalsContent"></div>
+  </div>
   <div class="page" id="page-worklog">
     <div class="section-header">
       <div><div class="section-title">Work Log</div><div class="section-sub">Minutes edited, thumbnails designed and scripts written by each person this month</div></div>
@@ -2784,6 +2838,7 @@
       if (leadsTab) leadsTab.style.display = (showFull) ? 'flex' : (leadsOnlyMode() ? 'flex' : 'none');
       const invTab = document.getElementById('invoicesTab'); if (invTab) invTab.style.display = showFull ? 'flex' : 'none';
       const wlTab = document.getElementById('worklogTab'); if (wlTab) wlTab.style.display = showFull ? 'flex' : 'none';
+      const glTab = document.getElementById('goalsTab'); if (glTab) glTab.style.display = showFull ? 'flex' : 'none';
 
       document.getElementById('addColBtn').style.display = showFull ? 'inline-block' : 'none';
       if (arb) arb.style.display = 'none';
@@ -2809,6 +2864,7 @@
       document.getElementById('clientsTab').style.display = 'none';
       if (leadsTab) leadsTab.style.display = 'none';
       if (lbTab) lbTab.style.display = 'flex';
+      const glTabE = document.getElementById('goalsTab'); if (glTabE) glTabE.style.display = 'flex';
       document.getElementById('addColBtn').style.display = 'none';
       if (arb) arb.style.display = 'flex';
     } else {
@@ -2827,8 +2883,8 @@
     let startPage = 'crm';
     try { startPage = localStorage.getItem('agency_os_page') || 'crm'; } catch(e) {}
     const allowed = {
-      admin: ['crm','clients','leaderboard','finance','leads','invoices','worklog'],
-      editor: ['crm','leaderboard'],
+      admin: ['crm','clients','leaderboard','goals','finance','leads','invoices','worklog'],
+      editor: ['crm','leaderboard','goals'],
       client: ['crm']
     };
     const role = session.role;
@@ -2848,10 +2904,12 @@
     if (page === 'leads' && !isAdmin()) return;
     if (page === 'invoices' && (!isAdmin() || foodOnlyMode() || leadsOnlyMode())) return;
     if (page === 'worklog' && (!isAdmin() || foodOnlyMode() || leadsOnlyMode())) return;
+    if (page === 'goals' && !(isEditor() || (isAdmin() && !foodOnlyMode() && !leadsOnlyMode()))) return;
     if (page === 'leaderboard' && isClient()) return;
     currentPage = page;
     if (page === 'worklog' && typeof WL !== 'undefined') WL.mounted = false;
     if (page === 'invoices' && typeof INV !== 'undefined') INV.mounted = false;
+    if (page === 'goals' && typeof GL !== 'undefined') GL.lastFetch = 0;
     try { localStorage.setItem('agency_os_page', page); } catch(e) {}
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
@@ -2971,6 +3029,7 @@
     if (currentPage === 'leads') { renderPriorityClients(); renderLeads(); }
     if (currentPage === 'invoices') renderInvoices();
     if (currentPage === 'worklog') renderWorkLog();
+    if (currentPage === 'goals') renderGoals();
     populateEditorFilter();
   }
 
@@ -8628,6 +8687,7 @@
     el.innerHTML = '<div class="inv-empty">Loading…</div>';
     if (!WL.loaded && !(await wlLoad())) { WL.mounted = false; return; }
     if (!WL.period) WL.period = currentPeriodKey();
+    await wlLoadGoals();
     wlRender();
   }
 
@@ -8665,6 +8725,7 @@
         <div class="inv-stat"><span>💰 Total to pay</span><b id="wlTilePay" style="color:var(--accent)">${ie(wlBdt(T.pay))}</b><small id="wlTilePayUsd" class="wl-muted">${ie(wlUsd(T.pay))}</small></div>
       </div>
       ${wlEditorSectionHtml(pk)}
+      ${wlGoalsHtml()}
 
       <div class="inv-card wl-add">
         <div class="inv-card-title">Add thumbnails or scripts</div>
@@ -8712,7 +8773,19 @@
     if (sel) sel.onchange = () => { if (sel.value === '__new') wlNewPerson(); };
   }
 
-  function wlGo(d) { WL.period = wlShift(WL.period, d); wlRender(); }
+  async function wlLoadGoals() {
+    const { data: d } = await db.rpc('crm_goal_stats', { p_period: WL.period });
+    WL.goals = d ? glEvaluate(d).filter(r => r.bonuses.length) : []; WL.goalsFinal = !!(d && d.final);
+  }
+  function wlGoalsHtml() {
+    const list = WL.goals || []; if (!list.length) return '';
+    const total = list.reduce((a, r) => a + r.bonuses.reduce((x, b) => x + b.amount, 0), 0);
+    return `<div class="inv-card"><div class="inv-card-title">🎁 Goal bonuses ${WL.goalsFinal ? '' : '<span class="inv-hint">so far · final on the 17th</span>'}</div>
+      <div class="table-scroll"><table class="wl-table"><thead><tr><th>Editor</th><th>Goals</th><th class="num">Bonus</th></tr></thead><tbody>
+      ${list.map(r => `<tr><td>${ie(r.name)}</td><td>${r.bonuses.map(b => ie(b.goal)).join(', ')}</td><td class="num"><b>${glTaka(r.bonuses.reduce((x, b) => x + b.amount, 0))}</b></td></tr>`).join('')}
+      </tbody><tfoot><tr><td>Total</td><td></td><td class="num">${glTaka(total)}</td></tr></tfoot></table></div></div>`;
+  }
+  async function wlGo(d) { WL.period = wlShift(WL.period, d); await wlLoadGoals(); wlRender(); }
   function wlSetRole(role) { WL.role = role; wlRender(); }
   function wlNewPerson() {
     const R = WL_ROLES[WL.role];
@@ -8783,10 +8856,178 @@
     }
     lines.push([], ['Thumbnails & scripts — all entries'], ['Date', 'Name', 'Role', 'Amount', 'Unit', 'Client', 'Note']);
     rows.slice().reverse().forEach(r => lines.push([r.work_date || '', r.person, (WL_ROLES[r.role] || {}).one || r.role, r.qty, (WL_ROLES[r.role] || {}).unit || '', r.client || '', r.note || '']));
+    if ((WL.goals || []).length) {
+      lines.push([], ['Goal bonuses (BDT)' + (WL.goalsFinal ? '' : ' — so far, final on the 17th')], ['Editor', 'Goals', 'Bonus (BDT)']);
+      WL.goals.forEach(r => lines.push([r.name, r.bonuses.map(b => b.goal).join(' + '), r.bonuses.reduce((x, b) => x + b.amount, 0)]));
+    }
     const csv = '﻿' + lines.map(l => l.map(q).join(',')).join('\r\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = `work-log-${pk}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     showToast('Downloaded — opens in Excel or Google Sheets');
+  }
+
+  // ===================== MONTHLY GOALS (editors + admin) =====================
+  // Data comes from crm_goal_stats: names, counts and minutes only — never titles, clients, dates or prices.
+  const GL = { period: null, data: null, loading: false, lastFetch: 0, timer: null, adjust: {}, celebrated: {} };
+  const glEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const glTaka = n => '৳' + Math.round(Number(n) || 0).toLocaleString('en-US');
+  function glShift(pk, d) { let [y, m] = pk.split('-').map(Number); m += d; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; }
+
+  // Who is winning / on track. Shared with the Work Log bonus list.
+  function glEvaluate(d) {
+    const g = d.goals, minQ = g.min_delivered || 0;
+    const top = Math.max(0, ...d.editors.map(e => Number(e.minutes) || 0));
+    return d.editors.map(e => {
+      const qualifies = e.delivered >= minQ;
+      const misses = e.deadlines.filter(x => x === 'miss').length, oks = e.deadlines.filter(x => x === 'ok').length;
+      const fb = { on: g.feedback.on, win: g.feedback.on && qualifies && e.feedback < g.feedback.max, out: e.feedback >= g.feedback.max };
+      const dl = { on: g.deadline.on, win: g.deadline.on && qualifies && e.deadlines.length > 0 && misses === 0, misses, oks };
+      const mn = { on: g.minutes.on, win: g.minutes.on && top > 0 && Number(e.minutes) === top };
+      const bonuses = [];
+      if (fb.win) bonuses.push({ goal: 'Clean Cut', amount: Number(g.feedback.bonus) || 0 });
+      if (dl.win) bonuses.push({ goal: 'Never Late', amount: Number(g.deadline.bonus) || 0 });
+      if (mn.win) bonuses.push({ goal: 'Minute Machine', amount: Number(g.minutes.bonus) || 0 });
+      return { ...e, qualifies, need: Math.max(0, minQ - e.delivered), fb, dl, mn, bonuses, top };
+    });
+  }
+
+  async function renderGoals(force) {
+    if (!(isAdmin() || isEditor())) return;
+    if (!GL.period) GL.period = currentPeriodKey();
+    const el = document.getElementById('goalsContent'); if (!el) return;
+    if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // don't interrupt typing
+    const stale = !GL.data || GL.data.period !== GL.period || force || Date.now() - GL.lastFetch > 60000;
+    if (stale) {
+      if (GL.loading) return; GL.loading = true;
+      if (!GL.data) el.innerHTML = '<div class="inv-empty">Loading goals…</div>';
+      const { data: d, error } = await db.rpc('crm_goal_stats', { p_period: GL.period });
+      GL.loading = false;
+      if (error || !d) { el.innerHTML = `<div class="inv-empty">Couldn't load goals. ${glEsc(error ? error.message : '')}</div>`; return; }
+      GL.data = d; GL.lastFetch = Date.now();
+      if (isAdmin()) {
+        const { data: adj } = await db.from('goal_adjust').select('*').eq('period', GL.period);
+        GL.adjust = {}; (adj || []).forEach(a => GL.adjust[a.editor] = a.feedback_delta);
+      }
+    }
+    glRender();
+    if (!GL.timer) GL.timer = setInterval(() => { if (currentPage === 'goals') renderGoals(true); }, 60000);
+  }
+  function glGo(d) { GL.period = glShift(GL.period, d); GL.data = null; renderGoals(true); }
+
+  function glRender() {
+    const d = GL.data, el = document.getElementById('goalsContent'); if (!d || !el) return;
+    const g = d.goals, rows = glEvaluate(d), me = d.you;
+    const bonusChip = b => `<span class="gl-bonus">🎁 ${Number(b) ? glTaka(b) + ' bonus' : 'Bonus'}</span>`;
+    const winTag = (won) => won ? (d.final ? '<span class="gl-tag win">🏆 Won</span>' : '<span class="gl-tag on">🎯 On track</span>') : '';
+    const youCls = n => n === me ? ' gl-you' : '';
+    const youTag = n => n === me ? ' <span class="gl-me">you</span>' : '';
+    const needTag = r => !r.qualifies ? `<span class="gl-tag wait">${r.need} more video${r.need === 1 ? '' : 's'} to qualify</span>` : '';
+
+    // ---- hero ----
+    let hero;
+    if (me) {
+      const mine = rows.find(r => r.name === me);
+      const n = mine ? mine.bonuses.length : 0, total = mine ? mine.bonuses.reduce((a, b) => a + b.amount, 0) : 0;
+      hero = `<div class="gl-hero"><div class="gl-hero-emoji">${n === 3 ? '🚀' : n ? '🔥' : '💪'}</div><div>
+        <div class="gl-hero-title">${d.final ? (n ? `You won ${n} bonus${n === 1 ? '' : 'es'} this month!` : 'Month finished. New month, new chances!') : (n ? `${glEsc(me)}, you're on track for ${n} of 3 bonuses` : `${glEsc(me)}, every goal is still up for grabs`)}</div>
+        <div class="gl-hero-sub">${n ? mine.bonuses.map(b => `<span class="gl-pill">${glEsc(b.goal)}</span>`).join(' ') : 'Deliver great work on time and climb the minutes race.'}${total ? ` · <b>${glTaka(total)}</b>` : ''}</div></div></div>`;
+    } else {
+      const winners = rows.filter(r => r.bonuses.length), total = rows.reduce((a, r) => a + r.bonuses.reduce((x, b) => x + b.amount, 0), 0);
+      hero = `<div class="gl-hero"><div class="gl-hero-emoji">🏆</div><div><div class="gl-hero-title">${winners.length} editor${winners.length === 1 ? '' : 's'} ${d.final ? 'won' : 'on track for'} bonuses</div>
+        <div class="gl-hero-sub">${total ? `${glTaka(total)} in bonuses ${d.final ? 'to pay' : 'so far'} · ` : ''}Editors see this page too, without any prices or client names.</div></div></div>`;
+    }
+
+    // ---- Clean Cut ----
+    const fbRows = rows.slice().sort((a, b) => (a.feedback - b.feedback) || (b.delivered - a.delivered)).map(r => {
+      const max = g.feedback.max, lost = Math.min(r.feedback, max);
+      const lives = max <= 10 ? Array.from({ length: max }, (_, i) => `<span class="gl-life ${i < max - lost ? '' : 'gone'}">${i < max - lost ? '❤️' : '🤍'}</span>`).join('') : `<span class="gl-num">${max - lost}/${max}</span>`;
+      const tag = r.fb.out ? '<span class="gl-tag out">💔 Out this month</span>' : (max - lost === 1 && !d.final) ? '<span class="gl-tag warn">⚠ Last life!</span>' : r.fb.win ? winTag(true) : needTag(r);
+      return `<div class="gl-row${youCls(r.name)}"><div class="gl-name">${glEsc(r.name)}${youTag(r.name)}</div><div class="gl-lives" title="${r.feedback} client feedback${r.feedback === 1 ? '' : 's'}">${lives}</div><div class="gl-meta">${r.feedback} feedback${r.feedback === 1 ? '' : 's'}</div><div class="gl-status">${tag}</div>${isAdmin() ? `<div class="gl-adj"><button onclick="glAdjust(${glEsc(JSON.stringify(r.name))},-1)" title="Remove one feedback">−</button><button onclick="glAdjust(${glEsc(JSON.stringify(r.name))},1)" title="Add one feedback">+</button></div>` : ''}</div>`;
+    }).join('');
+
+    // ---- Never Late ----
+    const dlRows = rows.slice().sort((a, b) => (a.dl.misses - b.dl.misses) || (b.dl.oks - a.dl.oks)).map(r => {
+      const dots = r.deadlines.length ? r.deadlines.slice(0, 14).map(x => `<span class="gl-dot ${x}" title="${x === 'ok' ? 'On time' : x === 'miss' ? 'Missed' : 'Coming up'}">${x === 'ok' ? '✓' : x === 'miss' ? '✕' : '⏳'}</span>`).join('') + (r.deadlines.length > 14 ? `<span class="gl-num">+${r.deadlines.length - 14}</span>` : '') : '<span class="gl-num" style="opacity:.6">No deadlines yet</span>';
+      const tag = r.dl.misses ? `<span class="gl-tag out">Missed ${r.dl.misses}</span>` : r.dl.win ? winTag(true) : needTag(r);
+      return `<div class="gl-row${youCls(r.name)}"><div class="gl-name">${glEsc(r.name)}${youTag(r.name)}</div><div class="gl-dots">${dots}</div><div class="gl-meta">${r.dl.oks} on time</div><div class="gl-status">${tag}</div></div>`;
+    }).join('');
+
+    // ---- Minute Machine ----
+    const top = rows.length ? rows[0].top : 0;
+    const mnRows = rows.slice().sort((a, b) => b.minutes - a.minutes).map((r, i) => {
+      const pct = top ? Math.max(3, Math.round(r.minutes / top * 100)) : 3, gap = Math.round((top - r.minutes) * 10) / 10;
+      const tag = r.mn.win ? winTag(true) : (r.minutes > 0 ? `<span class="gl-tag wait">${gap} min behind 👑</span>` : '');
+      return `<div class="gl-row${youCls(r.name)}"><div class="gl-name">${r.mn.win ? '👑 ' : ''}${glEsc(r.name)}${youTag(r.name)}</div><div class="gl-race"><div class="gl-bar" style="width:${pct}%"><span>${r.minutes > 0 && r.mn.win ? '🔥' : ''}</span></div></div><div class="gl-meta"><b>${Math.round(r.minutes * 10) / 10}</b> min</div><div class="gl-status">${tag}</div></div>`;
+    }).join('');
+
+    const card = (key, icon, title, rule, body) => !g[key].on ? '' : `<div class="gl-card"><div class="gl-card-head"><div class="gl-icon">${icon}</div><div><div class="gl-title">${title}</div><div class="gl-rule">${rule}</div></div>${bonusChip(g[key].bonus)}</div><div class="gl-rows">${body || '<div class="wl-none">No editors yet.</div>'}</div></div>`;
+
+    el.innerHTML = `
+      <div class="wl-period">
+        <button class="btn btn-secondary btn-sm" onclick="glGo(-1)" aria-label="Previous month">‹</button>
+        <div class="wl-period-label">${glEsc(periodKeyToLabel(d.period))}${d.period === currentPeriodKey() ? ' <span>(this month)</span>' : ''}</div>
+        <button class="btn btn-secondary btn-sm" onclick="glGo(1)" aria-label="Next month">›</button>
+        <div style="flex:1"></div>
+        <span class="gl-clock">${d.final ? '🏁 Final results' : `⏳ ${d.days_left} day${d.days_left === 1 ? '' : 's'} left`}</span>
+      </div>
+      ${hero}
+      <div class="gl-grid">
+        ${card('feedback', '🧊', 'Clean Cut', `Fewer than ${g.feedback.max} client feedbacks this month. Each one costs a life.`, fbRows)}
+        ${card('deadline', '⏰', 'Never Late', 'Hit every deadline this month (sent to the client by the end of the deadline day).', dlRows)}
+        ${card('minutes', '🔥', 'Minute Machine', 'Deliver the most minutes this month. Ties share the crown.', mnRows)}
+      </div>
+      <div class="gl-foot">To qualify for Clean Cut and Never Late, deliver at least <b>${g.min_delivered}</b> video${g.min_delivered === 1 ? '' : 's'} this month. Feedback counts when a video in Client Review goes back to work instead of to Done. ${d.final ? '' : 'Results become final on the 17th.'}</div>
+      ${isAdmin() ? glAdminPanel(g) : ''}`;
+    // a little celebration for editors who are on track (once per month per browser)
+    if (me) {
+      const mine = rows.find(r => r.name === me), key = 'gl_cheer_' + d.period + (d.final ? '_final' : '');
+      let seen = false; try { seen = sessionStorage.getItem(key); } catch (e) {}
+      if (mine && mine.bonuses.length && !seen && !GL.celebrated[key]) { GL.celebrated[key] = 1; try { sessionStorage.setItem(key, '1'); } catch (e) {} glConfetti(); }
+    }
+  }
+
+  function glAdminPanel(g) {
+    const num = (id, v, ph) => `<input id="${id}" type="number" min="0" step="any" value="${v == null ? '' : glEsc(v)}" placeholder="${ph || ''}">`;
+    const chk = (id, on) => `<input id="${id}" type="checkbox" ${on ? 'checked' : ''}>`;
+    return `<details class="gl-admin"><summary>⚙ Goal settings <span class="wl-muted">· only you can change these</span></summary>
+      <div class="gl-admin-grid">
+        <label>${chk('glFbOn', g.feedback.on)} 🧊 Clean Cut: fewer than ${num('glFbMax', g.feedback.max)} feedbacks · bonus ৳ ${num('glFbBonus', g.feedback.bonus, 'e.g. 2000')}</label>
+        <label>${chk('glDlOn', g.deadline.on)} ⏰ Never Late · bonus ৳ ${num('glDlBonus', g.deadline.bonus, 'e.g. 1500')}</label>
+        <label>${chk('glMnOn', g.minutes.on)} 🔥 Minute Machine · bonus ৳ ${num('glMnBonus', g.minutes.bonus, 'e.g. 3000')}</label>
+        <label>Videos needed to qualify for Clean Cut and Never Late: ${num('glMinDel', g.min_delivered)}</label>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="glSaveSettings()">Save goal settings</button>
+      <span class="wl-muted" style="font-size:13px">Bonus amounts are shown to editors on this page. Leave one empty to just say "Bonus". Use − / + on Clean Cut if a feedback came by chat or was counted by mistake.</span></div>
+    </details>`;
+  }
+  async function glSaveSettings() {
+    const v = id => document.getElementById(id), n = id => { const x = v(id).value.trim(); return x === '' ? null : Math.max(0, Number(x)); };
+    const goals = { feedback: { on: v('glFbOn').checked, max: Math.max(1, Math.round(n('glFbMax') || 5)), bonus: n('glFbBonus') },
+      deadline: { on: v('glDlOn').checked, bonus: n('glDlBonus') }, minutes: { on: v('glMnOn').checked, bonus: n('glMnBonus') },
+      min_delivered: Math.round(n('glMinDel') ?? 3) };
+    const { error } = await db.from('settings').update({ goals, updated_at: new Date().toISOString() }).eq('id', 'main');
+    if (error) { showToast('Could not save: ' + error.message); return; }
+    showToast('Goal settings saved'); renderGoals(true);
+  }
+  async function glAdjust(name, delta) {
+    if (!isAdmin()) return;
+    const cur = GL.adjust[name] || 0, next = cur + delta;
+    const ed = (GL.data.editors || []).find(e => e.name === name);
+    if (ed && ed.feedback + delta < 0) { showToast(`${name} has no feedback to remove`); return; }
+    const { error } = await db.from('goal_adjust').upsert({ period: GL.period, editor: name, feedback_delta: next }, { onConflict: 'period,editor' });
+    if (error) { showToast('Could not save: ' + error.message); return; }
+    showToast(`${delta > 0 ? 'Added' : 'Removed'} one feedback for ${name}`); renderGoals(true);
+  }
+  function glConfetti() {
+    try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+    const box = document.createElement('div'); box.className = 'gl-confetti';
+    const colors = ['#b5531e', '#d9773c', '#2f8a57', '#c9971c', '#2f6db0', '#e8b4a0'];
+    for (let i = 0; i < 70; i++) {
+      const s = document.createElement('span');
+      s.style.cssText = `left:${Math.random() * 100}%;background:${colors[i % colors.length]};animation-delay:${Math.random() * .6}s;animation-duration:${1.8 + Math.random() * 1.4}s;transform:rotate(${Math.random() * 360}deg)`;
+      box.appendChild(s);
+    }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 3800);
   }
 
   async function init() {

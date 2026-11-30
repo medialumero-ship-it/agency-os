@@ -58,6 +58,22 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 **Month-end**
 - Use **‹ ›** to switch months. **⬇ Download month (Excel)** gives every editor project with minutes, rate, extra and pay, plus designer and writer totals.
 
+## 🏆 Monthly Goals (editors and admin)
+
+Three goals each month, with a bonus for everyone who hits them. Everyone can see how everyone is doing on the **🏆 Goals** tab.
+
+| Goal | How to win |
+|---|---|
+| 🧊 **Clean Cut** | Fewer than 5 client feedbacks this month. Everyone starts with 5 ❤️ lives, and each feedback costs one. |
+| ⏰ **Never Late** | Every deadline this month hit: the video is sent to the client (Client Review or Done) by the end of the deadline day. |
+| 🔥 **Minute Machine** | The most minutes delivered this month. Ties share the 👑. |
+
+- **Feedback is counted automatically.** A video that was in **Client Review** and goes back to work (anything except **Done**) counts as one client feedback. Admin can correct a count with **− / +** on the Clean Cut card.
+- **To qualify for Clean Cut and Never Late,** an editor must deliver at least **3** videos that month, so an idle month doesn't win.
+- **Admin sets the bonus amounts (in ৳)** and the rules under **⚙ Goal settings** at the bottom of the Goals page. Bonuses also appear in the **Work Log** and its Excel download.
+- **The month runs 17th to 16th.** Results become final on the 17th.
+- **Editors only see names, counts and minutes,** never project titles, clients or prices. Bonus amounts are shown, because they're the prize.
+
 ## Who sees what
 
 | | Admin | Editor | Client |

@@ -78,6 +78,15 @@ alter table settings add column if not exists invoice_profile jsonb;
 alter table projects add column if not exists minutes numeric;
 -- When a project was first sent to the client (Client Review or Done): it counts as unpaid from then on
 alter table project_billing add column if not exists billable_at timestamptz;
+-- Monthly goals: feedback events, admin corrections and the goal settings
+create table if not exists project_events (
+  id bigint generated always as identity primary key, project_id text, editor text, period text,
+  kind text not null, at timestamptz default now()
+);
+create index if not exists project_events_lookup on project_events (period, editor, kind);
+create table if not exists goal_adjust (period text not null, editor text not null, feedback_delta int not null default 0,
+  primary key (period, editor));
+alter table settings add column if not exists goals jsonb;
 -- What each client pays: per minute or a flat price per video, in US dollars (admin only)
 create table if not exists client_rates (
   client text primary key, mode text not null default 'minute' check (mode in ('minute','flat')),
@@ -331,6 +340,76 @@ begin
   return n;
 end $$;
 
+-- ───────────── Monthly goals ─────────────
+-- The agency month runs from the 17th to the 16th (Bangladesh time), like the rest of the app.
+create or replace function crm_period_of(ts timestamptz) returns text language sql stable as $$
+  select to_char(case when extract(day from (ts at time zone 'Asia/Dhaka')) < 17
+                      then (ts at time zone 'Asia/Dhaka') - interval '1 month' else (ts at time zone 'Asia/Dhaka') end, 'YYYY-MM') $$;
+
+-- A video that was with the client and comes back to work (anything but Done) = one client feedback.
+create or replace function crm_track_feedback() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.status = 'Client Review' and new.status is distinct from 'Client Review' and new.status is distinct from 'Done'
+     and new.editor is not null then
+    insert into project_events (project_id, editor, period, kind) values (new.id, new.editor, crm_period_of(now()), 'feedback');
+  end if;
+  return null;
+end $$;
+drop trigger if exists track_feedback on projects;
+create trigger track_feedback after update of status on projects for each row execute function crm_track_feedback();
+
+-- Everything the Goals page shows: names, counts and minutes only (no titles, clients, dates or prices).
+create or replace function crm_goal_stats(p_period text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  r text := crm_role(); v_start date; v_end date; v_today date := (now() at time zone 'Asia/Dhaka')::date;
+  cfg jsonb; out jsonb;
+begin
+  if r is null or r not in ('admin', 'editor') then return null; end if;
+  if p_period !~ '^\d{4}-\d{2}$' then raise exception 'Bad month'; end if;
+  v_start := (p_period || '-17')::date; v_end := (v_start + interval '1 month' - interval '1 day')::date;
+  select coalesce(goals, '{}'::jsonb) into cfg from settings where id = 'main';
+  cfg := jsonb_build_object(
+    'feedback', jsonb_build_object('on', coalesce((cfg #>> '{feedback,on}')::boolean, true),
+                                   'max', greatest(1, least(50, coalesce(crm_num(cfg #>> '{feedback,max}'), 5)::int)),
+                                   'bonus', crm_num(cfg #>> '{feedback,bonus}')),
+    'deadline', jsonb_build_object('on', coalesce((cfg #>> '{deadline,on}')::boolean, true), 'bonus', crm_num(cfg #>> '{deadline,bonus}')),
+    'minutes',  jsonb_build_object('on', coalesce((cfg #>> '{minutes,on}')::boolean, true),  'bonus', crm_num(cfg #>> '{minutes,bonus}')),
+    'min_delivered', greatest(0, least(100, coalesce(crm_num(cfg #>> '{min_delivered}'), 3)::int)));
+  with eds as (
+    select name from editor_accounts
+    union select editor from projects where editor is not null and period = p_period
+  ), del as (
+    select editor, count(*) n, coalesce(sum(minutes), 0) mins from projects
+    where period = p_period and status in ('Client Review', 'Done') and editor is not null group by editor
+  ), fb as (
+    select editor, count(*) n from project_events where period = p_period and kind = 'feedback' group by editor
+  ), dl as (
+    select p.editor,
+      case when b.billable_at is not null then
+             case when (b.billable_at at time zone 'Asia/Dhaka')::date <= p.deadline::date then 'ok' else 'miss' end
+           when v_today > p.deadline::date then 'miss' else 'soon' end as st,
+      p.deadline::date as d
+    from projects p left join project_billing b on b.project_id = p.id
+    where p.editor is not null and p.deadline ~ '^\d{4}-\d{2}-\d{2}$' and p.deadline::date between v_start and v_end
+  )
+  select jsonb_build_object(
+    'period', p_period, 'start', v_start, 'end', v_end, 'today', v_today, 'final', v_today > v_end,
+    'days_left', greatest(0, v_end - v_today), 'goals', cfg, 'you', case when r = 'editor' then crm_name() end,
+    'editors', coalesce(jsonb_agg(jsonb_build_object(
+        'name', e.name,
+        'delivered', coalesce(del.n, 0),
+        'minutes', coalesce(del.mins, 0),
+        'feedback', greatest(0, coalesce(fb.n, 0) + coalesce(ga.feedback_delta, 0)),
+        'deadlines', coalesce((select jsonb_agg(dl.st order by dl.d) from dl where dl.editor = e.name), '[]'::jsonb)
+      ) order by e.name), '[]'::jsonb))
+  into out
+  from eds e left join del on del.editor = e.name left join fb on fb.editor = e.name
+       left join goal_adjust ga on ga.period = p_period and ga.editor = e.name;
+  return out;
+end $$;
+
 -- ───────────── Safe helpers ─────────────
 create or replace function crm_num(t text) returns numeric language plpgsql immutable as $$
 begin return nullif(trim(t), '')::numeric; exception when others then return null; end $$;
@@ -349,7 +428,7 @@ declare t text;
 begin
   foreach t in array array['settings','period_settings','columns','projects','teams','individuals',
     'editor_accounts','client_accounts','expenses','leads','project_bin','expense_bin','roster_history','invoices','work_log',
-    'project_pay','project_billing','client_rates','crm_secrets','crm_sessions','crm_login_attempts','crm_passwords','crm_trusted_devices'] loop
+    'project_pay','project_billing','client_rates','project_events','goal_adjust','crm_secrets','crm_sessions','crm_login_attempts','crm_passwords','crm_trusted_devices'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists admin_all on %I', t);
     execute format('drop policy if exists staff_read on %I', t);
@@ -357,7 +436,7 @@ begin
   -- Admin can do everything on the app tables
   foreach t in array array['settings','period_settings','columns','projects','teams','individuals',
     'editor_accounts','client_accounts','expenses','leads','project_bin','expense_bin','roster_history','invoices','work_log',
-    'project_pay','project_billing','client_rates'] loop
+    'project_pay','project_billing','client_rates','project_events','goal_adjust'] loop
     execute format($p$create policy admin_all on %I for all to authenticated
       using (crm_role() = 'admin') with check (crm_role() = 'admin')$p$, t);
   end loop;
@@ -480,7 +559,8 @@ end $$;
 revoke execute on all functions in schema public from public, anon;
 grant execute on function crm_role(), crm_name(), crm_whoami(), crm_login(text,text,text), crm_logout(),
   crm_set_admin_password(text), crm_public_settings(), crm_rename_login(text,text,text), crm_set_client_rate(text,text,numeric),
-  crm_editor_projects(), crm_editor_save(jsonb), crm_editor_delete(text), crm_client_projects(), crm_client_save(jsonb) to authenticated;
+  crm_editor_projects(), crm_editor_save(jsonb), crm_editor_delete(text), crm_client_projects(), crm_client_save(jsonb),
+  crm_goal_stats(text) to authenticated;
 
 -- Own login: an editor/client can see their own account name and change their own password
 do $$
@@ -505,7 +585,7 @@ end $$;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on settings, period_settings, columns, projects, teams, individuals,
   editor_accounts, client_accounts, expenses, leads, project_bin, expense_bin, roster_history, invoices, work_log,
-  project_pay, project_billing, client_rates to authenticated;
+  project_pay, project_billing, client_rates, project_events, goal_adjust to authenticated;
 revoke all on crm_secrets, crm_sessions, crm_login_attempts, crm_passwords, crm_trusted_devices from authenticated, anon;
 -- Logged-out visitors get nothing
 revoke all on all tables in schema public from anon;
