@@ -21,7 +21,9 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 
 ## Client rates, payments and invoices (admin only)
 
-**Client rates.** On the **Clients** page, set what each client pays under 🔒 **Charges**: **per minute** (for example $2/min) or **flat per video**. Only you can see this.
+**Adding a client and their price.** On the **Clients** page, use **＋ Add a client** at the top. Type the name, choose **Per minute of video** (for example $3/min) or **A flat price per video** (for example $50), enter the rate in US $, then click **Add client**. No login is needed. Change a client's price any time under 🔒 **Charges** next to their name. A client with no price shows a ⚠ reminder. Only you can see prices.
+
+**Client logins (optional).** Only if a client should see their own projects: ⚙ Settings → client accounts → name + password (8+ characters).
 
 **Automatic amounts.** When a video goes to the client (status **Client Review** or **Done**), its amount is worked out automatically (the client's rate × the editor's minutes, or the flat price). It appears as **unpaid** for that client in **Invoices** and counts in Finance revenue. You don't type revenue yourself. If you do type a revenue by hand on a project, your number is kept.
 
@@ -48,7 +50,9 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 - Add an **Extra** amount on any project that needs bonus pay, such as an advanced edit.
 
 **Designers and scriptwriters**
-- Pick **Designer** or **Scriptwriter**, choose the person (or **＋ Add a new…**), enter thumbnails or scripts, then click **＋ Add**. Set a default pay per thumbnail or script, or a different rate per person.
+- **Add your designer and scriptwriter once:** click **＋ Add designer** or **＋ Add scriptwriter** on their cards. They don't need logins and can't see anything.
+- **Set their pay** in US $: a default per thumbnail or script for the role, or a different rate for one person (the box next to their name). Pay is shown in taka at the month's rate.
+- **Each time they deliver,** pick **Designer** or **Scriptwriter**, choose the person, enter how many thumbnails or scripts, then click **＋ Add**. The client and note are optional.
 
 **Month-end**
 - Use **‹ ›** to switch months. **⬇ Download month (Excel)** gives every editor project with minutes, rate, extra and pay, plus designer and writer totals.
