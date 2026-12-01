@@ -1233,6 +1233,13 @@
   @media (max-width: 1100px) { .wl-form { grid-template-columns: 1fr 1fr 1fr; } .wl-note { grid-column: span 2; } .wl-form .inv-field { margin-bottom:12px; } .wl-add-btn { margin-bottom:12px; } }
   @media (max-width: 560px) { .wl-form { grid-template-columns: 1fr 1fr; } .wl-note { grid-column: 1 / -1; } .wl-add-btn { grid-column: 1 / -1; } .wl-grid { grid-template-columns: 1fr; } }
 
+  .mw-form { display:grid; grid-template-columns: 170px 170px minmax(0,1fr); gap: 0 12px; align-items:end; }
+  .mw-form .mw-wide { grid-column: span 1; }
+  .mw-form .btn { height:42px; margin-bottom:12px; }
+  @media (max-width: 900px) { .mw-form { grid-template-columns: 1fr 1fr; } .mw-form .mw-wide { grid-column: 1 / -1; } .mw-form .btn { grid-column: 1 / -1; } }
+  .login-add { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .login-add input, .login-add select { padding:8px 12px; font-size:13px; border:1px solid var(--border); border-radius:6px; background:#fff; color:var(--text); font-family:var(--font-ui); }
+  .login-add input { flex:1; min-width:140px; }
   /* ===== Monthly goals ===== */
   .gl-hero { display:flex; gap:18px; align-items:center; background: linear-gradient(120deg, #fff 0%, #fbeee5 100%); border:1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 22px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
   .gl-hero-emoji { font-size: 44px; line-height: 1; }
@@ -1327,6 +1334,7 @@
     <div class="nav-tab" data-page="clients" onclick="switchPage('clients')" id="clientsTab" style="display:none">Clients</div>
     <div class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">Leaderboard</div>
     <div class="nav-tab" data-page="goals" onclick="switchPage('goals')" id="goalsTab" style="display:none">🏆 Goals</div>
+    <div class="nav-tab" data-page="mywork" onclick="switchPage('mywork')" id="myworkTab" style="display:none">My Work</div>
     <div class="nav-tab" data-page="finance" onclick="switchPage('finance')" id="financeTab">Finance</div>
     <div class="nav-tab" data-page="leads" onclick="switchPage('leads')" id="leadsTab" style="display:none">Leads</div>
     <div class="nav-tab" data-page="invoices" onclick="switchPage('invoices')" id="invoicesTab" style="display:none">Invoices</div>
@@ -1408,6 +1416,12 @@
     <div id="financeContent"></div>
   </div>
 
+  <div class="page" id="page-mywork">
+    <div class="section-header">
+      <div><div class="section-title">My Work</div><div class="section-sub">Submit what you've finished. The admin reviews it.</div></div>
+    </div>
+    <div id="myworkContent"></div>
+  </div>
   <div class="page" id="page-goals">
     <div class="section-header">
       <div><div class="section-title">Monthly Goals</div><div class="section-sub">Hit a goal, earn a bonus. Everyone can see how everyone is doing.</div></div>
@@ -1834,7 +1848,7 @@
       data.individuals = (rIndiv.data || []).map(r => r.name);
 
       // Editor accounts
-      data.editorAccounts = (rEditors.data || []).map(r => ({ name: r.name, password: '' }));
+      data.editorAccounts = (rEditors.data || []).map(r => ({ name: r.name, password: '', kind: r.kind || 'editor' }));
 
       // Client accounts
       data.clientAccounts = (rClients.data || []).map(r => ({
@@ -2024,7 +2038,7 @@
       const eaDiff = _diffByKey(data.editorAccounts||[], _lastSaved.editorAccounts||[], 'name');
       if (eaDiff.upsert.length) {
         ops.push(db.from('editor_accounts').upsert(
-          eaDiff.upsert.map(a => ({ name: a.name, password: a.password || null })),
+          eaDiff.upsert.map(a => ({ name: a.name, password: a.password || null, kind: a.kind || 'editor' })),
           { onConflict: 'name' }
         ));
       }
@@ -2489,7 +2503,7 @@
       if (error) { fail(/jwt|token|expired/i.test(error.message || '') ? "Couldn't connect. Check this computer's date & time are correct, then refresh the page." : error.message); return; }
       if (!r) { fail(); return; }
       if (role === 'admin') session = r.mode === 'food' ? { role:'admin', foodOnly:true } : r.mode === 'leads' ? { role:'admin', leadsOnly:true } : { role:'admin' };
-      else if (role === 'editor') session = { role:'editor', editorName: r.name };
+      else if (role === 'editor') session = { role:'editor', editorName: r.name, kind: r.kind || 'editor' };
       else session = { role:'client', clientName: r.name };
       saveSession();
       if (!(await bootData())) { clearSession(); fail('Could not load data. Refresh and try again.'); return; }
@@ -2835,6 +2849,15 @@
 
       document.getElementById('addColBtn').style.display = showFull ? 'inline-block' : 'none';
       if (arb) arb.style.display = 'none';
+    } else if (isMaker()) {
+      document.getElementById('userBadge').textContent = (makerKind() === 'designer' ? '🖼️ ' : '✍️ ') + editorName();
+      ['financeTab', 'clientsTab', 'goalsTab'].forEach(id => { const t = document.getElementById(id); if (t) t.style.display = 'none'; });
+      if (leadsTab) leadsTab.style.display = 'none';
+      if (lbTab) lbTab.style.display = 'none';
+      const crmT = document.querySelector('.nav-tab[data-page="crm"]'); if (crmT) crmT.style.display = 'none';
+      const mwT = document.getElementById('myworkTab'); if (mwT) mwT.style.display = 'flex';
+      document.getElementById('addColBtn').style.display = 'none';
+      if (arb) arb.style.display = 'none';
     } else if (isEditor()) {
       document.getElementById('userBadge').textContent = '✂️ ' + editorName();
       // Start the float robot for editors (clickable for quick questions)
@@ -2884,6 +2907,7 @@
     if (foodOnlyMode()) { switchPage('finance'); startAutoRefresh(); return; }
     if (leadsOnlyMode()) { switchPage('leads'); startAutoRefresh(); return; }
     if (!allowed[role].includes(startPage)) startPage = 'crm';
+    if (isMaker()) startPage = 'mywork';
     switchPage(startPage);
     startAutoRefresh();
     maybeAutoBackupOnPeriodStart();
@@ -2891,6 +2915,8 @@
     robotLoginGreeting();
   }
   function switchPage(page) {
+    if (isMaker() && page !== 'mywork') page = 'mywork';            // designers & scriptwriters only have My Work
+    if (page === 'mywork' && !isMaker()) return;
     if (page === 'finance' && !isAdmin()) return;
     if (page === 'finance' && leadsOnlyMode()) return;
     if (page === 'clients' && !isAdmin()) return;
@@ -2903,6 +2929,7 @@
     if (page === 'worklog' && typeof WL !== 'undefined') WL.mounted = false;
     if (page === 'invoices' && typeof INV !== 'undefined') INV.mounted = false;
     if (page === 'goals' && typeof GL !== 'undefined') GL.lastFetch = 0;
+    if (page === 'mywork' && typeof MW !== 'undefined') MW.loaded = false;
     try { localStorage.setItem('agency_os_page', page); } catch(e) {}
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
@@ -3023,6 +3050,7 @@
     if (currentPage === 'invoices') renderInvoices();
     if (currentPage === 'worklog') renderWorkLog();
     if (currentPage === 'goals') renderGoals();
+    if (currentPage === 'mywork') renderMyWork();
     populateEditorFilter();
   }
 
@@ -7496,11 +7524,19 @@
 
     // Editor Accounts section
     const accts = data.editorAccounts || [];
-    html += `<div class="team-section"><h4>Editor Accounts (${accts.length})</h4>
-      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Each editor signs in with their name and password. You can reset any password or delete an account here.</div>
+    html += `<div class="team-section"><h4>Team Logins (${accts.length})</h4>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Everyone on your team signs in on the <b>Editor</b> tab with their name and password. Choose each person's job: video editors get the project board, leaderboard and goals; designers and scriptwriters get a simple <b>My Work</b> page to submit thumbnails or scripts.</div>
+      <div class="login-add">
+        <input id="newLoginName" placeholder="Name" maxlength="60">
+        <select id="newLoginKind"><option value="editor">🎬 Video editor</option><option value="designer">🖼️ Designer</option><option value="scriptwriter">✍️ Scriptwriter</option></select>
+        <button class="btn btn-primary btn-sm" onclick="addTeamLogin()">＋ Add a login</button>
+      </div>
       <div style="display:flex;flex-direction:column;gap:6px">
-        ${accts.map((a, i) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(250,246,241,0.9);border:1px solid var(--border);border-radius:var(--radius-sm)">
+        ${accts.map((a, i) => `<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(250,246,241,0.9);border:1px solid var(--border);border-radius:var(--radius-sm);flex-wrap:wrap">
           <span style="flex:1;font-size:13px;font-weight:600">${escapeHtml(a.name)}</span>
+          <select onchange="setAccountKind(${i}, this.value)" title="Their job" style="padding:6px 8px;font-size:12.5px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);font-family:var(--font-ui)">
+            ${['editor', 'designer', 'scriptwriter'].map(k => `<option value="${k}" ${((a.kind || 'editor') === k) ? 'selected' : ''}>${KIND_LABEL[k]}</option>`).join('')}
+          </select>
           <input type="text" id="acctPass_${i}" value="" placeholder="New password" style="width:120px;padding:6px 10px;font-size:12px;background:rgba(250,246,241,1);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--font-ui)">
           <button class="btn btn-secondary btn-sm" style="font-size:12.5px;padding:6px 10px" onclick="resetEditorPass(${i})">Save</button>
           <button class="dnd-remove" title="Delete account" onclick="deleteEditorAccount(${i})" style="font-size:18px">×</button>
@@ -8523,6 +8559,7 @@
   function wlPeople(role) {
     const p = WL.profile.people || {};
     const set = new Set(p[role] || []);
+    (data.editorAccounts || []).forEach(a => { if ((a.kind || 'editor') === role && role !== 'editor') set.add(a.name); });
     if (role === 'editor') allEditors().forEach(n => set.add(n));
     WL.rows.filter(r => r.role === role && r.person).forEach(r => set.add(r.person));   // keep people who have history
     (p.hidden && p.hidden[role] || []).forEach(n => { if (!WL.rows.some(r => r.role === role && r.person === n && r.period === WL.period)) set.delete(n); });
@@ -8754,11 +8791,12 @@
       <div class="wl-hint">Leave a person's pay box empty to use the default for their role. All rates are in US dollars.</div>
 
       <div class="inv-card">
-        <div class="inv-card-title">All entries this month <span class="inv-hint">${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}</span></div>
+        <div class="inv-card-title">All entries this month <span class="inv-hint">${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}${rows.some(r => r.status === 'submitted') ? ` · <b style="color:var(--accent)">${rows.filter(r => r.status === 'submitted').length} waiting for your approval</b>` : ''}</span></div>
         ${rows.length ? `<div class="table-scroll"><table class="wl-table wl-entries"><thead><tr><th>Date</th><th>Person</th><th>Work</th><th class="num">Amount</th><th>Client</th><th>Note</th><th></th></tr></thead><tbody>
           ${rows.map(r => `<tr><td>${ie(r.work_date ? invDate(r.work_date) : '—')}</td><td>${ie(r.person)}</td><td>${ie((WL_ROLES[r.role] || {}).one || r.role)}</td>
-            <td class="num"><b>${wlFmt(r.qty)}</b> ${ie((WL_ROLES[r.role] || {}).unit || '')}${r.role !== 'editor' && wlNum(r.qty) !== 1 ? 's' : ''}</td><td>${ie(r.client || '—')}</td><td>${ie(r.note || '')}</td>
-            <td><button class="inv-item-del" title="Delete entry" onclick="wlDelete('${ie(r.id)}')">✕</button></td></tr>`).join('')}
+            <td class="num"><b>${wlFmt(r.qty)}</b> ${ie((WL_ROLES[r.role] || {}).unit || '')}${r.role !== 'editor' && wlNum(r.qty) !== 1 ? 's' : ''}</td><td>${ie(r.client || '—')}</td>
+            <td>${r.title ? `<b>${ie(r.title)}</b>` : ''}${r.link && /^https?:\/\//i.test(r.link) ? ` <a href="${ie(r.link)}" target="_blank" rel="noopener noreferrer">🔗</a>` : ''}${r.note ? `<div class="wl-muted" style="font-size:12.5px">${ie(r.note)}</div>` : ''}</td>
+            <td style="white-space:nowrap">${r.status === 'submitted' ? `<button class="btn btn-secondary btn-sm" onclick="wlApprove('${ie(r.id)}')" title="Submitted by ${ie(r.person)}">✓ Approve</button> ` : ''}<button class="inv-item-del" title="Delete entry" onclick="wlDelete('${ie(r.id)}')">✕</button></td></tr>`).join('')}
         </tbody></table></div>` : `<div class="wl-none">Nothing logged for this month yet.</div>`}
       </div>`;
     el.innerHTML = html;
@@ -8777,6 +8815,12 @@
       <div class="table-scroll"><table class="wl-table"><thead><tr><th>Editor</th><th>Goals</th><th class="num">Bonus</th></tr></thead><tbody>
       ${list.map(r => `<tr><td>${ie(r.name)}</td><td>${r.bonuses.map(b => ie(b.goal)).join(', ')}</td><td class="num"><b>${glTaka(r.bonuses.reduce((x, b) => x + b.amount, 0))}</b></td></tr>`).join('')}
       </tbody><tfoot><tr><td>Total</td><td></td><td class="num">${glTaka(total)}</td></tr></tfoot></table></div></div>`;
+  }
+  async function wlApprove(id) {
+    const { error } = await db.from('work_log').update({ status: 'approved' }).eq('id', id);
+    if (error) { showToast('Could not approve: ' + error.message); return; }
+    const r = WL.rows.find(x => x.id === id); if (r) r.status = 'approved';
+    wlRender(); showToast('Approved ✓');
   }
   async function wlGo(d) { WL.period = wlShift(WL.period, d); await wlLoadGoals(); wlRender(); }
   function wlSetRole(role) { WL.role = role; wlRender(); }
@@ -9023,6 +9067,110 @@
     document.body.appendChild(box); setTimeout(() => box.remove(), 3800);
   }
 
+  // ===================== MY WORK (designers & scriptwriters) =====================
+  // They submit thumbnails/scripts here; it lands in the admin's Work Log as "Submitted". No money, no clients.
+  const MW = { period: null, rows: [], loaded: false };
+  const MW_KIND = { designer: { unit: 'thumbnail', units: 'Thumbnails', icon: '🖼️', title: 'e.g. Thumbnails for vlog #32' },
+                    scriptwriter: { unit: 'script', units: 'Scripts', icon: '✍️', title: 'e.g. Script for podcast ep. 14' } };
+  function isMaker() { return !!(session && session.role === 'editor' && session.kind && session.kind !== 'editor'); }
+  function makerKind() { return isMaker() ? session.kind : null; }
+  async function renderMyWork(force) {
+    if (!isMaker()) return;
+    const el = document.getElementById('myworkContent'); if (!el) return;
+    if (el.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (!MW.period) MW.period = currentPeriodKey();
+    if (!MW.loaded || force) {
+      const { data: list, error } = await db.rpc('crm_my_work', { p_period: MW.period });
+      if (error) { el.innerHTML = `<div class="inv-empty">Couldn't load your work. ${ie(error.message)}</div>`; return; }
+      MW.rows = list || []; MW.loaded = true;
+    }
+    const K = MW_KIND[makerKind()], rows = MW.rows;
+    const total = rows.reduce((a, r) => a + (Number(r.qty) || 0), 0), waiting = rows.filter(r => r.status === 'submitted').length;
+    const now = new Date(), today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    const isThisMonth = MW.period === currentPeriodKey();
+    const safeLink = u => /^https?:\/\//i.test(u || '') ? `<a href="${ie(u)}" target="_blank" rel="noopener noreferrer">🔗 Open</a>` : '';
+    el.innerHTML = `
+      <div class="wl-period">
+        <button class="btn btn-secondary btn-sm" onclick="mwGo(-1)" aria-label="Previous month">‹</button>
+        <div class="wl-period-label">${ie(periodKeyToLabel(MW.period))}${isThisMonth ? ' <span>(this month)</span>' : ''}</div>
+        <button class="btn btn-secondary btn-sm" onclick="mwGo(1)" aria-label="Next month">›</button>
+      </div>
+      <div class="inv-stats wl-stats">
+        <div class="inv-stat"><span>${K.icon} ${K.units} this month</span><b>${Math.round(total * 10) / 10}</b></div>
+        <div class="inv-stat"><span>⏳ Waiting for approval</span><b>${waiting}</b></div>
+      </div>
+      <div class="inv-card">
+        <div class="inv-card-title">${K.icon} Submit your work</div>
+        <div class="mw-form">
+          <label class="inv-field"><span>Date</span><input type="date" id="mwDate" value="${today}"></label>
+          <label class="inv-field"><span>How many ${K.units.toLowerCase()}</span><input type="number" id="mwQty" min="1" max="500" step="1" placeholder="e.g. 3"></label>
+          <label class="inv-field mw-wide"><span>Title</span><input id="mwTitle" maxlength="200" placeholder="${ie(K.title)}"></label>
+          <label class="inv-field mw-wide"><span>Link to the files (optional)</span><input id="mwLink" maxlength="500" placeholder="https://drive.google.com/…"></label>
+          <label class="inv-field mw-wide"><span>Note (optional)</span><input id="mwNote" maxlength="500" placeholder="Anything the admin should know"></label>
+          <button class="btn btn-primary" onclick="mwSubmit()">Submit</button>
+        </div>
+      </div>
+      <div class="inv-card">
+        <div class="inv-card-title">Your submissions <span class="inv-hint">${rows.length} this month</span></div>
+        ${rows.length ? `<div class="table-scroll"><table class="wl-table"><thead><tr><th>Date</th><th>Title</th><th class="num">${ie(K.units)}</th><th>Files</th><th>Status</th><th></th></tr></thead><tbody>
+          ${rows.map(r => `<tr><td>${ie(r.work_date ? invDate(r.work_date) : '—')}</td><td>${ie(r.title || '—')}${r.note ? `<div class="wl-muted" style="font-size:12.5px">${ie(r.note)}</div>` : ''}</td>
+            <td class="num"><b>${ie(wlFmt(r.qty))}</b></td><td>${safeLink(r.link)}</td>
+            <td>${r.status === 'approved' ? '<span class="status-pill status-done">✓ Approved</span>' : '<span class="status-pill status-progress">Submitted</span>'}</td>
+            <td>${r.status === 'submitted' ? `<button class="inv-item-del" title="Delete (only before it's approved)" onclick="mwDelete('${ie(r.id)}')">✕</button>` : ''}</td></tr>`).join('')}
+          </tbody></table></div>` : `<div class="wl-none">Nothing submitted for this month yet.</div>`}
+        <div class="wl-muted" style="font-size:12.5px;margin-top:8px">You can delete a submission until the admin approves it.</div>
+      </div>`;
+  }
+  async function mwGo(d) { MW.period = wlShift(MW.period, d); MW.loaded = false; renderMyWork(true); }
+  async function mwSubmit() {
+    const v = id => (document.getElementById(id).value || '').trim();
+    const qty = Number(v('mwQty'));
+    if (!v('mwDate')) { showToast('Pick a date'); return; }
+    if (!(qty >= 1 && qty <= 500)) { showToast('Enter how many (1 to 500)'); document.getElementById('mwQty').focus(); return; }
+    if (!v('mwTitle')) { showToast('Add a short title'); document.getElementById('mwTitle').focus(); return; }
+    if (v('mwLink') && !/^https?:\/\//i.test(v('mwLink'))) { showToast('The link must start with https://'); return; }
+    const { error } = await db.rpc('crm_work_submit', { p_date: v('mwDate'), p_qty: qty, p_title: v('mwTitle'), p_link: v('mwLink') || null, p_note: v('mwNote') || null });
+    if (error) { showToast(error.message); return; }
+    document.activeElement && document.activeElement.blur();
+    MW.period = periodKeyFor(v('mwDate') + 'T12:00:00'); MW.loaded = false; await renderMyWork(true);
+    showToast('Submitted ✓ The admin will review it');
+  }
+  function mwDelete(id) {
+    showConfirm('Delete this submission?', 'Only do this if it was added by mistake.', 'Delete', async () => {
+      const { data: ok, error } = await db.rpc('crm_work_delete', { p_id: id });
+      if (error || !ok) { showToast(error ? error.message : 'This one was already approved, so it can\'t be deleted'); }
+      else showToast('Deleted');
+      MW.loaded = false; renderMyWork(true);
+    }, true);
+  }
+
+  // ---- admin: logins with a job (video editor / designer / scriptwriter) ----
+  const KIND_LABEL = { editor: '🎬 Video editor', designer: '🖼️ Designer', scriptwriter: '✍️ Scriptwriter' };
+  async function setAccountKind(i, kind) {
+    const a = (data.editorAccounts || [])[i]; if (!a || !KIND_LABEL[kind]) return;
+    pushUndo(); a.kind = kind;
+    if (kind !== 'editor') {   // designers & scriptwriters don't belong on the video board
+      (data.teams || []).forEach(t => { t.members = (t.members || []).filter(m => m !== a.name); if (t.leader === a.name) t.leader = t.members[0] || ''; });
+      data.individuals = (data.individuals || []).filter(m => m !== a.name);
+      WL.profile && (WL.profile.people = WL.profile.people || {});
+    }
+    await saveData(); renderAdminSettings(); renderAll();
+    showToast(`${a.name} is now a ${KIND_LABEL[kind].replace(/^\S+\s/, '').toLowerCase()}`);
+  }
+  async function addTeamLogin() {
+    const name = (document.getElementById('newLoginName').value || '').trim().split(/\s+/).join(' ');
+    const kind = document.getElementById('newLoginKind').value;
+    if (!name) { showToast('Type their name'); return; }
+    if (name.length > 60) { showToast('That name is too long'); return; }
+    if ((data.editorAccounts || []).some(a => a.name.toLowerCase() === name.toLowerCase())) { showToast('That name already has a login'); return; }
+    const pw = newStartPassword();
+    pushUndo(); data.editorAccounts = data.editorAccounts || [];
+    data.editorAccounts.push({ name, password: pw, kind });
+    if (kind === 'editor' && !allEditors().includes(name)) { data.individuals = data.individuals || []; data.individuals.push(name); }
+    await saveData(); renderAdminSettings(); renderAll();
+    setTimeout(() => announcePassword(name, pw), 300);
+  }
+
   async function init() {
     try {
       loadSession();
@@ -9032,7 +9180,7 @@
         const { data: s } = await db.auth.getSession();
         if (s && s.session) {
           const { data: who, error } = await db.rpc('crm_whoami');
-          if (!error && who && who.role === session.role) restored = await bootData();
+          if (!error && who && who.role === session.role) { if (who.role === 'editor') { session.kind = who.kind || 'editor'; saveSession(); } restored = await bootData(); }
         }
         if (!restored) clearSession();
       }

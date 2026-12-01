@@ -78,6 +78,18 @@ alter table settings add column if not exists invoice_profile jsonb;
 alter table projects add column if not exists minutes numeric;
 -- When a project was first sent to the client (Client Review or Done): it counts as unpaid from then on
 alter table project_billing add column if not exists billable_at timestamptz;
+-- Team logins have a job: video editor, thumbnail designer or scriptwriter (set by admin)
+alter table editor_accounts add column if not exists kind text not null default 'editor';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'editor_accounts_kind_known') then
+    alter table editor_accounts add constraint editor_accounts_kind_known check (kind in ('editor', 'designer', 'scriptwriter'));
+  end if;
+end $$;
+-- Work submitted by designers/scriptwriters themselves (admin approves it in the Work Log)
+alter table work_log add column if not exists title text;
+alter table work_log add column if not exists link text;
+alter table work_log add column if not exists status text not null default 'approved';
+alter table work_log add column if not exists created_by text;
 -- Monthly goals: feedback events, admin corrections and the goal settings
 create table if not exists project_events (
   id bigint generated always as identity primary key, project_id text, editor text, period text,
@@ -134,9 +146,13 @@ $$;
 create or replace function crm_name() returns text
 language sql stable security definer set search_path = public as
 $$ select name from crm_sessions where uid = auth.uid() and crm_role() is not null $$;
+create or replace function crm_kind() returns text
+language sql stable security definer set search_path = public as $$
+  select case when crm_role() = 'editor'
+              then coalesce((select a.kind from editor_accounts a where a.name = crm_name()), 'editor') end $$;
 create or replace function crm_whoami() returns jsonb
 language sql stable security definer set search_path = public as
-$$ select case when crm_role() is null then null else jsonb_build_object('role', crm_role(), 'name', crm_name()) end $$;
+$$ select case when crm_role() is null then null else jsonb_build_object('role', crm_role(), 'name', crm_name(), 'kind', crm_kind()) end $$;
 
 create or replace function crm_login(p_role text, p_name text, p_pass text) returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -176,7 +192,8 @@ begin
     on conflict (uid, role, name) do update set last_ok = now();
   insert into crm_sessions (uid, role, name) values (auth.uid(), p_role, v_name)
     on conflict (uid) do update set role = excluded.role, name = excluded.name, created_at = now();
-  return jsonb_build_object('role', p_role, 'name', v_name, 'mode', 'full');
+  return jsonb_build_object('role', p_role, 'name', v_name, 'mode', 'full',
+    'kind', case when p_role = 'editor' then (select kind from editor_accounts where name = v_name) end);
 end $$;
 
 create or replace function crm_logout() returns void
@@ -232,6 +249,17 @@ drop trigger if exists hash_pw on editor_accounts;
 create trigger hash_pw before insert or update on editor_accounts for each row execute function crm_hash_password();
 drop trigger if exists hash_pw on client_accounts;
 create trigger hash_pw before insert or update on client_accounts for each row execute function crm_hash_password();
+
+create or replace function crm_keep_kind() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if crm_role() is distinct from 'admin' and crm_role() is not null then
+    new.kind := case when tg_op = 'UPDATE' then old.kind else 'editor' end;
+  end if;
+  return new;
+end $$;
+drop trigger if exists keep_kind on editor_accounts;
+create trigger keep_kind before insert or update on editor_accounts for each row execute function crm_keep_kind();
 
 create or replace function crm_forget_account() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -365,7 +393,7 @@ declare
   r text := crm_role(); v_start date; v_end date; v_today date := (now() at time zone 'Asia/Dhaka')::date;
   cfg jsonb; out jsonb;
 begin
-  if r is null or r not in ('admin', 'editor') then return null; end if;
+  if r is null or r not in ('admin', 'editor') or (r = 'editor' and crm_kind() <> 'editor') then return null; end if;
   if p_period !~ '^\d{4}-\d{2}$' then raise exception 'Bad month'; end if;
   v_start := (p_period || '-01')::date; v_end := (v_start + interval '1 month' - interval '1 day')::date;
   select coalesce(goals, '{}'::jsonb) into cfg from settings where id = 'main';
@@ -377,8 +405,9 @@ begin
     'minutes',  jsonb_build_object('on', coalesce((cfg #>> '{minutes,on}')::boolean, true),  'bonus', crm_num(cfg #>> '{minutes,bonus}')),
     'min_delivered', greatest(0, least(100, coalesce(crm_num(cfg #>> '{min_delivered}'), 3)::int)));
   with eds as (
-    select name from editor_accounts
+    select name from editor_accounts where kind = 'editor'
     union select editor from projects where editor is not null and period = p_period
+      and editor not in (select name from editor_accounts where kind <> 'editor')
   ), del as (
     select editor, count(*) n, coalesce(sum(minutes), 0) mins from projects
     where period = p_period and status in ('Client Review', 'Done') and editor is not null group by editor
@@ -407,6 +436,43 @@ begin
   from eds e left join del on del.editor = e.name left join fb on fb.editor = e.name
        left join goal_adjust ga on ga.period = p_period and ga.editor = e.name;
   return out;
+end $$;
+
+-- ───────────── Designers & scriptwriters: their own work ─────────────
+create or replace function crm_my_work(p_period text) returns setof jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', w.id, 'work_date', w.work_date, 'qty', w.qty, 'title', w.title, 'link', w.link,
+                            'note', w.note, 'status', w.status, 'created_at', w.created_at)
+  from work_log w
+  where crm_role() = 'editor' and crm_kind() in ('designer', 'scriptwriter')
+    and w.person = crm_name() and w.role = crm_kind() and w.period = p_period
+  order by w.work_date desc nulls last, w.created_at desc $$;
+
+create or replace function crm_work_submit(p_date text, p_qty numeric, p_title text, p_link text, p_note text) returns text
+language plpgsql security definer set search_path = public as $$
+declare k text := crm_kind(); me text := crm_name(); d date; today date := (now() at time zone 'Asia/Dhaka')::date; v_id text;
+begin
+  if crm_role() is distinct from 'editor' or k not in ('designer', 'scriptwriter') then raise exception 'Only designers and scriptwriters submit work here'; end if;
+  if p_date !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Pick a date'; end if;
+  d := p_date::date;
+  if d > today + 1 or d < date_trunc('month', today - interval '1 month')::date then raise exception 'Use a date from this month or last month'; end if;
+  if p_qty is null or p_qty <= 0 or p_qty > 500 then raise exception 'Enter how many (1 to 500)'; end if;
+  if coalesce(trim(p_title), '') = '' or length(p_title) > 200 then raise exception 'Add a short title (up to 200 characters)'; end if;
+  if p_link is not null and trim(p_link) <> '' and (p_link !~* '^https?://' or length(p_link) > 500) then raise exception 'The link must start with http:// or https://'; end if;
+  if length(coalesce(p_note, '')) > 500 then raise exception 'The note is too long'; end if;
+  if (select count(*) from work_log where person = me and created_at > now() - interval '1 hour') >= 60 then raise exception 'Too many submissions in an hour'; end if;
+  v_id := 'ws_' || substr(md5(random()::text || clock_timestamp()::text), 1, 20);
+  insert into work_log (id, period, work_date, person, role, qty, title, link, note, status, created_by)
+  values (v_id, to_char(d, 'YYYY-MM'), p_date, me, k, p_qty, trim(p_title), nullif(trim(p_link), ''), nullif(trim(p_note), ''), 'submitted', 'login:' || me);
+  return v_id;
+end $$;
+
+create or replace function crm_work_delete(p_id text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if crm_role() is distinct from 'editor' or crm_kind() not in ('designer', 'scriptwriter') then raise exception 'Not allowed'; end if;
+  delete from work_log where id = p_id and person = crm_name() and status = 'submitted';
+  return found;
 end $$;
 
 -- ───────────── Safe helpers ─────────────
@@ -465,17 +531,17 @@ language sql stable security definer set search_path = public as $$
               'minutes_locked', exists (select 1 from project_billing b where b.project_id = p.id and b.billable_at is not null),
               'can_delete', p.created_by = 'editor:' || crm_name()
                             and not exists (select 1 from project_billing b where b.project_id = p.id and b.billable_at is not null))
-  from projects p where crm_role() = 'editor' and p.editor = crm_name()
+  from projects p where crm_role() = 'editor' and crm_kind() = 'editor' and p.editor = crm_name()
   union all
   -- everyone else's: only what the leaderboard and team view need (no titles, notes, links or dates)
   select jsonb_build_object('id', p.id, 'period', p.period, 'editor', p.editor, 'status', p.status, 'minutes', p.minutes)
-  from projects p where crm_role() = 'editor' and p.editor is distinct from crm_name() $$;
+  from projects p where crm_role() = 'editor' and crm_kind() = 'editor' and p.editor is distinct from crm_name() $$;
 
 create or replace function crm_editor_save(p_rows jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare r jsonb; me text := crm_name(); v_id text; v_status text; v_min numeric;
 begin
-  if crm_role() is distinct from 'editor' then raise exception 'Editors only'; end if;
+  if crm_role() is distinct from 'editor' or crm_kind() <> 'editor' then raise exception 'Editors only'; end if;
   if jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) > 200 then raise exception 'Bad request'; end if;
   for r in select * from jsonb_array_elements(p_rows) loop
     v_id := r->>'id';
@@ -510,7 +576,7 @@ create or replace function crm_editor_delete(p_id text) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare me text := crm_name(); r projects;
 begin
-  if crm_role() is distinct from 'editor' then raise exception 'Editors only'; end if;
+  if crm_role() is distinct from 'editor' or crm_kind() <> 'editor' then raise exception 'Editors only'; end if;
   select * into r from projects where id = p_id and editor = me and created_by = 'editor:' || me
     and not exists (select 1 from project_billing b where b.project_id = p_id and b.billable_at is not null);
   if not found then return false; end if;
@@ -559,7 +625,7 @@ revoke execute on all functions in schema public from public, anon;
 grant execute on function crm_role(), crm_name(), crm_whoami(), crm_login(text,text,text), crm_logout(),
   crm_set_admin_password(text), crm_public_settings(), crm_rename_login(text,text,text), crm_set_client_rate(text,text,numeric),
   crm_editor_projects(), crm_editor_save(jsonb), crm_editor_delete(text), crm_client_projects(), crm_client_save(jsonb),
-  crm_goal_stats(text) to authenticated;
+  crm_goal_stats(text), crm_kind(), crm_my_work(text), crm_work_submit(text,numeric,text,text,text), crm_work_delete(text) to authenticated;
 
 -- Own login: an editor/client can see their own account name and change their own password
 do $$

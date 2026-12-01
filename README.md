@@ -51,9 +51,10 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 - Add an **Extra** amount on any project that needs bonus pay, such as an advanced edit.
 
 **Designers and scriptwriters**
-- **Add your designer and scriptwriter once:** click **＋ Add designer** or **＋ Add scriptwriter** on their cards. They don't need logins and can't see anything.
-- **Set their pay** in US $: a default per thumbnail or script for the role, or a different rate for one person (the box next to their name). Pay is shown in taka at the month's rate.
-- **Each time they deliver,** pick **Designer** or **Scriptwriter**, choose the person, enter how many thumbnails or scripts, then click **＋ Add**. The client and note are optional.
+- **Give them a login:** ⚙ Settings → **Team Logins** → type the name, choose **🖼️ Designer** or **✍️ Scriptwriter**, then click **＋ Add a login**. A starting password pops up; send it to them privately. You can also switch an existing login's job with the dropdown next to their name.
+- **They sign in on the Editor tab.** They only see **My Work**: they submit the date, how many thumbnails or scripts, a title, an optional link to the files and a note. They never see the video board, leaderboard, goals, clients or any money.
+- **Their submissions appear in your Work Log** with **✓ Approve** (the month's header shows how many are waiting). They can delete a submission until you approve it. Pay uses your per-thumbnail or per-script rates.
+- **You can still log their work yourself** with the **Add thumbnails or scripts** form, and add people without a login using **＋ Add designer** or **＋ Add scriptwriter**.
 
 **Month-end**
 - Use **‹ ›** to switch months. **⬇ Download month (Excel)** gives every editor project with minutes, rate, extra and pay, plus designer and writer totals.
