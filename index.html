@@ -1246,6 +1246,14 @@
   .mf-danger { color: var(--red) !important; }
   @media (max-width: 700px) { .mf-line { grid-template-columns: 1fr auto; } .mf-btns { grid-column: 1 / -1; justify-content: flex-start; } }
   .tk-section { margin-bottom: 16px; }
+  .mt-new { background: var(--surface); border: 2px solid var(--accent-soft); border-radius: var(--radius-lg); padding: 14px 18px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .mt-new summary { cursor: pointer; font-weight: 800; font-size: 16px; color: var(--text); }
+  .mt-new-form { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 0 12px; margin-top: 12px; }
+  .mt-new-form .mt-full { grid-column: 1 / -1; }
+  .mt-new-form .btn { justify-self: start; grid-column: 1 / -1; }
+  .mt-list-title { font-weight: 800; color: var(--text-dim); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 10px; }
+  .tk-self { font-size: 11.5px; background: #e8f0fb; color: #24619c; border-radius: 999px; padding: 2px 8px; font-weight: 700; white-space: nowrap; }
+  @media (max-width: 600px) { .mt-new-form { grid-template-columns: 1fr; } }
   #tasksContent a, #myworkContent a { color: var(--accent); font-weight: 600; }
   .tk-head { display:flex; gap:12px; align-items:center; margin-bottom:12px; }
   .tk-form { display:grid; grid-template-columns: minmax(0,1fr) 150px 170px; gap: 0 12px; align-items:end; background: var(--surface-2); border-radius: var(--radius-md); padding: 12px 14px 0; margin-bottom: 14px; }
@@ -1460,7 +1468,7 @@
   </div>
   <div class="page" id="page-mywork">
     <div class="section-header">
-      <div><div class="section-title">My Tasks</div><div class="section-sub">Your tasks from the admin. Start them, add the link to your files, then submit for review.</div></div>
+      <div><div class="section-title">My Tasks</div><div class="section-sub">Submit your finished work here: open a task from the admin, or use 📤 Submit finished work for anything else.</div></div>
     </div>
     <div id="myworkContent"></div>
   </div>
@@ -9139,7 +9147,7 @@
 
   // ===================== MY TASKS (designers & scriptwriters) =====================
   // Their own assigned tasks from crm_my_tasks: no clients, no money.
-  const MW = { rows: [], loaded: false };
+  const MW = { rows: [], loaded: false, newOpen: false, draft: {} };
   const TK_KIND = { thumbnail: { maker: 'designer', unit: 'thumbnail', units: 'Thumbnails', icon: '🖼️', label: 'Thumbnails' },
                     script: { maker: 'scriptwriter', unit: 'script', units: 'Scripts', icon: '✍️', label: 'Scripts' } };
   const TK_STATUS = { 'Assigned': 'status-assigned', 'In Progress': 'status-progress', 'Submitted': 'status-review', 'Needs Changes': 'status-revision', 'Done': 'status-done' };
@@ -9175,7 +9183,7 @@
       <div class="tk-card ${t.status === 'Needs Changes' ? 'tk-changes' : ''}">
         <div class="tk-card-top">
           <div><div class="tk-title">${ie(t.title)}</div>
-            <div class="tk-meta">${K.icon} ${ie(wlFmt(t.qty))} ${ie(Number(t.qty) === 1 ? K.unit : K.unit + 's')} · Due ${tkDue(t.deadline, t.status)}</div></div>
+            <div class="tk-meta">${K.icon} ${ie(wlFmt(t.qty))} ${ie(Number(t.qty) === 1 ? K.unit : K.unit + 's')} · ${t.added_by === 'self' ? 'Sent in by you' : 'Due ' + tkDue(t.deadline, t.status)}</div></div>
           <span class="status-pill ${TK_STATUS[t.status] || ''}">${ie(t.status)}</span>
         </div>
         ${t.status === 'Needs Changes' ? '<div class="tk-alert">↺ Changes requested. Update your files and submit again.</div>' : ''}
@@ -9185,6 +9193,7 @@
           <input id="mtLink_${ie(t.id)}" value="${ie(t.link || '')}" placeholder="Link to your files (Google Drive, Dropbox…)" maxlength="500">
           <input id="mtNote_${ie(t.id)}" value="${ie(t.maker_note || '')}" placeholder="Note for the admin (optional)" maxlength="500">
           <button class="btn btn-primary btn-sm" onclick="mtSubmit('${ie(t.id)}')">${t.status === 'Submitted' ? 'Update submission' : 'Submit for review'}</button>
+          ${t.added_by === 'self' ? `<button class="btn btn-ghost btn-sm" onclick="mtWithdraw('${ie(t.id)}')" title="Take this submission back">Withdraw</button>` : ''}
         </div>
         ${t.status === 'Submitted' ? '<div class="tk-wait">⏳ Waiting for the admin to review</div>' : ''}
       </div>`).join('');
@@ -9194,7 +9203,17 @@
         <div class="inv-stat"><span>⏳ Waiting for review</span><b>${waiting}</b></div>
         <div class="inv-stat"><span>✓ Done this month</span><b>${thisMonth.reduce((a, t) => a + (Number(t.qty) || 0), 0)}</b><small class="wl-muted">${K.units.toLowerCase()}</small></div>
       </div>
-      ${cards || `<div class="inv-empty"><div style="font-size:38px">🎉</div><b>No open tasks.</b><br>New tasks from the admin will appear here.</div>`}
+      <details class="mt-new" id="mtNew" ${MW.newOpen ? 'open' : ''} ontoggle="MW.newOpen = this.open">
+        <summary>📤 Submit finished work <span class="wl-muted">· for ${K.units.toLowerCase()} you made that aren't in a task below</span></summary>
+        <div class="mt-new-form">
+          <label class="inv-field mt-wide"><span>What did you make?</span><input id="mtNewTitle" value="${ie(MW.draft.t || '')}" oninput="MW.draft.t=this.value" maxlength="200" placeholder="${kind === 'thumbnail' ? 'e.g. Thumbnails for vlog #32' : 'e.g. Script for podcast ep. 14'}"></label>
+          <label class="inv-field"><span>How many ${K.units.toLowerCase()}</span><input id="mtNewQty" type="number" min="1" max="500" step="1" value="${ie(MW.draft.q || 1)}" oninput="MW.draft.q=this.value"></label>
+          <label class="inv-field mt-full"><span>Link to your files</span><input id="mtNewLink" value="${ie(MW.draft.l || '')}" oninput="MW.draft.l=this.value" maxlength="500" placeholder="https://drive.google.com/…"></label>
+          <label class="inv-field mt-full"><span>Note for the admin (optional)</span><input id="mtNewNote" value="${ie(MW.draft.n || '')}" oninput="MW.draft.n=this.value" maxlength="500" placeholder="Anything the admin should know"></label>
+          <button class="btn btn-primary" onclick="mtSubmitNew()">📤 Submit for review</button>
+        </div>
+      </details>
+      ${cards ? `<div class="mt-list-title">Your tasks</div>${cards}` : `<div class="inv-empty"><div style="font-size:38px">🎉</div><b>No open tasks.</b><br>Tasks from the admin will appear here. Finished something else? Use <b>📤 Submit finished work</b> above.</div>`}
       ${done.length ? `<details class="tk-done"><summary>✓ Done (${done.length})</summary>${done.map(t => `<div class="tk-done-row"><span>✓ ${ie(t.title)}</span><span class="wl-muted">${ie(wlFmt(t.qty))} ${ie(K.unit)}${Number(t.qty) === 1 ? '' : 's'} · ${t.done_at ? ie(invDate(String(t.done_at).slice(0, 10))) : ''}</span></div>`).join('')}</details>` : ''}`;
   }
   async function mtSet(id, status) {
@@ -9211,6 +9230,30 @@
     if (error || !ok) { showToast(error ? error.message : 'Could not submit'); }
     else showToast('Submitted ✓ The admin will review it');
     MW.loaded = false; renderMyWork(true);
+  }
+
+  async function mtSubmitNew() {
+    const g = id => (document.getElementById(id).value || '').trim();
+    const title = g('mtNewTitle'), qty = Number(g('mtNewQty')), link = g('mtNewLink'), note = g('mtNewNote');
+    if (!title) { showToast('Write what you made'); document.getElementById('mtNewTitle').focus(); return; }
+    if (!(qty >= 1 && qty <= 500 && Number.isInteger(qty))) { showToast('How many? (a whole number, 1 to 500)'); document.getElementById('mtNewQty').focus(); return; }
+    if (!link) { showToast('Add the link to your files'); document.getElementById('mtNewLink').focus(); return; }
+    if (!/^https?:\/\//i.test(link)) { showToast('The link must start with https://'); document.getElementById('mtNewLink').focus(); return; }
+    const btn = document.querySelector('#mtNew .btn-primary'); if (btn) btn.disabled = true;
+    const { error } = await db.rpc('crm_task_submit_new', { p_title: title, p_qty: qty, p_link: link, p_note: note || null });
+    if (btn) btn.disabled = false;
+    if (error) { showToast(error.message); return; }
+    document.activeElement && document.activeElement.blur();
+    MW.newOpen = false; MW.draft = {}; showToast('Submitted ✓ The admin will review it');
+    MW.loaded = false; renderMyWork(true);
+  }
+  function mtWithdraw(id) {
+    showConfirm('Take this submission back?', 'It will be removed. You can submit it again any time.', 'Withdraw', async () => {
+      const { data: ok, error } = await db.rpc('crm_task_withdraw', { p_id: id });
+      if (error || !ok) showToast(error ? error.message : 'Could not withdraw it (maybe it was already approved)');
+      else showToast('Submission withdrawn');
+      MW.loaded = false; renderMyWork(true);
+    }, true);
   }
 
   // ===================== DESIGN & SCRIPTS (admin assigns tasks) =====================
@@ -9243,7 +9286,7 @@
           <button class="btn btn-primary" onclick="tkCreate('${kind}')">＋ Assign task</button>
         </div>` : `<div class="tk-none">No ${K.maker}s yet. Add one in <a href="#" onclick="openSettings();return false">⚙ Settings → Add a team member</a> and choose <b>${kind === 'thumbnail' ? '🖼️ Designer' : '✍️ Scriptwriter'}</b>.</div>`;
       const row = t => `<tr>
-          <td><b>${ie(t.title)}</b>${t.client ? ` <span class="client-pill" style="font-size:11.5px;padding:2px 7px">${ie(t.client)}</span>` : ''}${t.brief ? `<div class="wl-muted" style="font-size:12.5px;max-width:360px">${ie(t.brief.length > 120 ? t.brief.slice(0, 120) + '…' : t.brief)}</div>` : ''}${t.maker_note ? `<div style="font-size:12.5px;color:var(--text-dim)">💬 ${ie(t.maker_note)}</div>` : ''}</td>
+          <td><b>${ie(t.title)}</b>${t.added_by === 'self' ? ' <span class="tk-self" title="They submitted this themselves">📤 sent in by them</span>' : ''}${t.client ? ` <span class="client-pill" style="font-size:11.5px;padding:2px 7px">${ie(t.client)}</span>` : ''}${t.brief ? `<div class="wl-muted" style="font-size:12.5px;max-width:360px">${ie(t.brief.length > 120 ? t.brief.slice(0, 120) + '…' : t.brief)}</div>` : ''}${t.maker_note ? `<div style="font-size:12.5px;color:var(--text-dim)">💬 ${ie(t.maker_note)}</div>` : ''}</td>
           <td>${ie(t.assignee || '—')}</td><td class="num">${ie(wlFmt(t.qty))}</td><td>${tkDue(t.deadline, t.status)}</td>
           <td><span class="status-pill ${TK_STATUS[t.status] || ''}">${ie(t.status)}</span></td><td>${tkLink(t.link)}</td>
           <td style="white-space:nowrap">${t.status === 'Submitted' ? `<button class="btn btn-primary btn-sm" onclick="tkSet('${ie(t.id)}','Done')">✓ Approve</button> <button class="btn btn-secondary btn-sm" onclick="tkSet('${ie(t.id)}','Needs Changes')">↺ Needs changes</button> ` : ''}${t.status === 'Done' ? `<button class="btn btn-ghost btn-sm" onclick="tkSet('${ie(t.id)}','Needs Changes')" title="Undo approval">Undo</button> ` : ''}<button class="inv-item-del" title="Delete task" onclick="tkDelete('${ie(t.id)}')">✕</button></td></tr>`;
@@ -9256,7 +9299,7 @@
       </div>`;
     };
     el.innerHTML = `<datalist id="tkClients">${clients.map(n => `<option value="${ie(n)}">`).join('')}</datalist>
-      <div class="wl-help">Assign thumbnails to designers and scripts to scriptwriters. They see only their own tasks and instructions (never the client or any money), start them, add the link to their files and submit. You approve here, and approved tasks are added to the <b>Work Log</b> for pay automatically.</div>
+      <div class="wl-help">Assign thumbnails to designers and scripts to scriptwriters. They see only their own tasks and instructions (never the client or any money), start them, add the link to their files and submit. They can also send in finished work you didn't assign (marked 📤). You approve here, and approved work is added to the <b>Work Log</b> for pay automatically.</div>
       ${section('thumbnail')}${section('script')}`;
   }
   async function tkCreate(kind) {

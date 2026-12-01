@@ -97,6 +97,7 @@ create table if not exists tasks (
   link text, brief text, maker_note text, created_at timestamptz default now(), updated_at timestamptz default now(),
   done_at timestamptz
 );
+alter table tasks add column if not exists added_by text;   -- null = the admin assigned it, 'self' = they submitted it themselves
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'tasks_safe') then
     alter table tasks add constraint tasks_safe check (
@@ -500,7 +501,7 @@ create or replace function crm_my_tasks() returns setof jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('id', t.id, 'kind', t.kind, 'title', t.title, 'qty', t.qty, 'deadline', t.deadline,
                             'status', t.status, 'link', t.link, 'brief', t.brief, 'maker_note', t.maker_note,
-                            'created_at', t.created_at, 'done_at', t.done_at)
+                            'created_at', t.created_at, 'done_at', t.done_at, 'added_by', t.added_by)
   from tasks t
   where crm_role() = 'editor' and crm_kind() in ('designer', 'scriptwriter') and t.assignee = crm_name()
     and t.kind = case crm_kind() when 'designer' then 'thumbnail' else 'script' end
@@ -525,6 +526,36 @@ begin
     maker_note = case when p_note is null then maker_note else nullif(trim(p_note), '') end
   where id = p_id;
   return true;
+end $$;
+
+-- Work they finished that the admin didn't assign: they submit it themselves, the admin approves it like any task
+create or replace function crm_task_submit_new(p_title text, p_qty numeric, p_link text, p_note text) returns text
+language plpgsql security definer set search_path = public as $$
+declare me text := crm_name(); v_id text;
+begin
+  if crm_role() is distinct from 'editor' or crm_kind() not in ('designer', 'scriptwriter') then raise exception 'Not allowed'; end if;
+  p_title := trim(coalesce(p_title, '')); p_link := trim(coalesce(p_link, '')); p_note := nullif(trim(coalesce(p_note, '')), '');
+  if length(p_title) < 1 or length(p_title) > 200 then raise exception 'Give it a short title'; end if;
+  if p_qty is null or p_qty < 1 or p_qty > 500 or p_qty <> trunc(p_qty) then raise exception 'How many? (a whole number, 1 to 500)'; end if;
+  if p_link !~* '^https?://' or length(p_link) > 500 then raise exception 'Add the link to your files (it must start with https://)'; end if;
+  if length(coalesce(p_note, '')) > 500 then raise exception 'The note is too long'; end if;
+  if (select count(*) from tasks where assignee = me and added_by = 'self' and status <> 'Done') >= 40
+     or (select count(*) from tasks where assignee = me and added_by = 'self' and created_at > now() - interval '1 hour') >= 20 then
+    raise exception 'Too many submissions waiting. Ask the admin to review them first';
+  end if;
+  v_id := 'tks_' || replace(gen_random_uuid()::text, '-', '');
+  insert into tasks (id, kind, assignee, title, qty, status, link, maker_note, added_by)
+  values (v_id, case crm_kind() when 'designer' then 'thumbnail' else 'script' end, me, p_title, p_qty, 'Submitted', p_link, p_note, 'self');
+  return v_id;
+end $$;
+
+-- They can take back their own submission until the admin approves it
+create or replace function crm_task_withdraw(p_id text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if crm_role() is distinct from 'editor' or crm_kind() not in ('designer', 'scriptwriter') then raise exception 'Not allowed'; end if;
+  delete from tasks where id = p_id and assignee = crm_name() and added_by = 'self' and status <> 'Done';
+  return found;
 end $$;
 
 -- ───────────── Safe helpers ─────────────
@@ -677,7 +708,8 @@ revoke execute on all functions in schema public from public, anon;
 grant execute on function crm_role(), crm_name(), crm_whoami(), crm_login(text,text,text), crm_logout(),
   crm_set_admin_password(text), crm_public_settings(), crm_rename_login(text,text,text), crm_set_client_rate(text,text,numeric),
   crm_editor_projects(), crm_editor_save(jsonb), crm_editor_delete(text), crm_client_projects(), crm_client_save(jsonb),
-  crm_goal_stats(text), crm_kind(), crm_my_tasks(), crm_task_update(text,text,text,text) to authenticated;
+  crm_goal_stats(text), crm_kind(), crm_my_tasks(), crm_task_update(text,text,text,text),
+  crm_task_submit_new(text,numeric,text,text), crm_task_withdraw(text) to authenticated;
 
 -- Own login: an editor/client can see their own account name and change their own password
 do $$

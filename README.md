@@ -68,6 +68,7 @@ On the **Editors** board you can also click a project's revenue and press **Remo
 - **Add them:** ⚙ Settings → **＋ Add a team member**. Type the name and choose **🖼️ Designer** or **✍️ Scriptwriter** (or **🎬 Video editor** plus a team). A starting password pops up; send it privately. To change someone's job later, use **Team Logins** in Settings.
 - **Assign work:** open the **🎨 Design & Scripts** tab. Thumbnails can only go to designers and scripts only to scriptwriters. Add a title, how many, a deadline, the instructions (they see these) and, optionally, the client (only you see it).
 - **They sign in on the Editor tab** and only see **My Tasks**: their tasks and instructions, a **▶ Start** button, a box for the link to their files, and **Submit for review**. No board, goals, clients or money.
+- **Work you didn't assign:** they click **📤 Submit finished work** on My Tasks, write what they made, how many, and the link to their files. It arrives in 🎨 Design & Scripts marked **📤 sent in by them**, waiting for your approval. They can **Withdraw** it until you approve it.
 - **You review** in 🎨 Design & Scripts: **✓ Approve** or **↺ Needs changes**. Approved tasks go into the **Work Log** automatically and are paid at your per-thumbnail or per-script rates (set in the Work Log).
 - You can still add extra thumbnail or script work by hand in the Work Log.
 
