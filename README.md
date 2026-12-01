@@ -51,10 +51,11 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 - Add an **Extra** amount on any project that needs bonus pay, such as an advanced edit.
 
 **Designers and scriptwriters**
-- **Give them a login:** ⚙ Settings → **Team Logins** → type the name, choose **🖼️ Designer** or **✍️ Scriptwriter**, then click **＋ Add a login**. A starting password pops up; send it to them privately. You can also switch an existing login's job with the dropdown next to their name.
-- **They sign in on the Editor tab.** They only see **My Work**: they submit the date, how many thumbnails or scripts, a title, an optional link to the files and a note. They never see the video board, leaderboard, goals, clients or any money.
-- **Their submissions appear in your Work Log** with **✓ Approve** (the month's header shows how many are waiting). They can delete a submission until you approve it. Pay uses your per-thumbnail or per-script rates.
-- **You can still log their work yourself** with the **Add thumbnails or scripts** form, and add people without a login using **＋ Add designer** or **＋ Add scriptwriter**.
+- **Add them:** ⚙ Settings → **＋ Add a team member**. Type the name and choose **🖼️ Designer** or **✍️ Scriptwriter** (or **🎬 Video editor** plus a team). A starting password pops up; send it privately. To change someone's job later, use **Team Logins** in Settings.
+- **Assign work:** open the **🎨 Design & Scripts** tab. Thumbnails can only go to designers and scripts only to scriptwriters. Add a title, how many, a deadline, the instructions (they see these) and, optionally, the client (only you see it).
+- **They sign in on the Editor tab** and only see **My Tasks**: their tasks and instructions, a **▶ Start** button, a box for the link to their files, and **Submit for review**. No board, goals, clients or money.
+- **You review** in 🎨 Design & Scripts: **✓ Approve** or **↺ Needs changes**. Approved tasks go into the **Work Log** automatically and are paid at your per-thumbnail or per-script rates (set in the Work Log).
+- You can still add extra thumbnail or script work by hand in the Work Log.
 
 **Month-end**
 - Use **‹ ›** to switch months. **⬇ Download month (Excel)** gives every editor project with minutes, rate, extra and pay, plus designer and writer totals.

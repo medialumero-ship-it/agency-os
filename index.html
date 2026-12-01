@@ -1233,6 +1233,29 @@
   @media (max-width: 1100px) { .wl-form { grid-template-columns: 1fr 1fr 1fr; } .wl-note { grid-column: span 2; } .wl-form .inv-field { margin-bottom:12px; } .wl-add-btn { margin-bottom:12px; } }
   @media (max-width: 560px) { .wl-form { grid-template-columns: 1fr 1fr; } .wl-note { grid-column: 1 / -1; } .wl-add-btn { grid-column: 1 / -1; } .wl-grid { grid-template-columns: 1fr; } }
 
+  .tk-section { margin-bottom: 16px; }
+  #tasksContent a, #myworkContent a { color: var(--accent); font-weight: 600; }
+  .tk-head { display:flex; gap:12px; align-items:center; margin-bottom:12px; }
+  .tk-form { display:grid; grid-template-columns: minmax(0,1fr) 150px 170px; gap: 0 12px; align-items:end; background: var(--surface-2); border-radius: var(--radius-md); padding: 12px 14px 0; margin-bottom: 14px; }
+  .tk-form .tk-wide { grid-column: span 1; } .tk-form .tk-full { grid-column: 1 / -1; }
+  .tk-form textarea { resize: vertical; }
+  .tk-form .btn { grid-column: 1 / -1; justify-self: start; margin-bottom: 14px; }
+  .tk-none { background: var(--surface-2); border-radius: var(--radius-md); padding: 14px; font-size: 14px; color: var(--text-dim); margin-bottom: 12px; }
+  .tk-late { color: var(--red); font-weight: 700; } .tk-soon { color: #96600c; font-weight: 700; }
+  .tk-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; margin-bottom: 12px; box-shadow: var(--shadow-sm); }
+  .tk-card.tk-changes { border-color: #e8b4a8; }
+  .tk-card-top { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; }
+  .tk-title { font-size: 17px; font-weight: 800; color: var(--text); }
+  .tk-meta { font-size: 13.5px; color: var(--text-dim); margin-top: 3px; }
+  .tk-brief { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 14px; color: var(--text); line-height: 1.5; }
+  .tk-alert { background: #fce9e6; color: #8f2b22; border-radius: 10px; padding: 8px 12px; margin-top: 10px; font-size: 13.5px; font-weight: 600; }
+  .tk-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top: 12px; align-items:center; }
+  .tk-actions input { flex: 1 1 220px; padding: 9px 12px; border: 1px solid var(--border-bright); border-radius: 10px; font-family: inherit; font-size: 14px; background:#fff; color: var(--text); }
+  .tk-wait { margin-top: 8px; font-size: 13px; color: #24619c; font-weight: 600; }
+  .tk-done { margin-top: 8px; } .tk-done summary { cursor: pointer; font-weight: 700; color: var(--text-dim); padding: 6px 0; }
+  .tk-done-row { display:flex; justify-content:space-between; gap:10px; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .add-member { border: 2px solid var(--accent-soft) !important; }
+  @media (max-width: 760px) { .tk-form { grid-template-columns: 1fr; } }
   .mw-form { display:grid; grid-template-columns: 170px 170px minmax(0,1fr); gap: 0 12px; align-items:end; }
   .mw-form .mw-wide { grid-column: span 1; }
   .mw-form .btn { height:42px; margin-bottom:12px; }
@@ -1331,10 +1354,11 @@
   </div>
   <div class="nav-tabs" id="navTabs">
     <div class="nav-tab active" data-page="crm" onclick="switchPage('crm')">Editors</div>
+    <div class="nav-tab" data-page="tasks" onclick="switchPage('tasks')" id="tasksTab" style="display:none">🎨 Design & Scripts</div>
     <div class="nav-tab" data-page="clients" onclick="switchPage('clients')" id="clientsTab" style="display:none">Clients</div>
     <div class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">Leaderboard</div>
     <div class="nav-tab" data-page="goals" onclick="switchPage('goals')" id="goalsTab" style="display:none">🏆 Goals</div>
-    <div class="nav-tab" data-page="mywork" onclick="switchPage('mywork')" id="myworkTab" style="display:none">My Work</div>
+    <div class="nav-tab" data-page="mywork" onclick="switchPage('mywork')" id="myworkTab" style="display:none">My Tasks</div>
     <div class="nav-tab" data-page="finance" onclick="switchPage('finance')" id="financeTab">Finance</div>
     <div class="nav-tab" data-page="leads" onclick="switchPage('leads')" id="leadsTab" style="display:none">Leads</div>
     <div class="nav-tab" data-page="invoices" onclick="switchPage('invoices')" id="invoicesTab" style="display:none">Invoices</div>
@@ -1416,9 +1440,15 @@
     <div id="financeContent"></div>
   </div>
 
+  <div class="page" id="page-tasks">
+    <div class="section-header">
+      <div><div class="section-title">Design & Scripts</div><div class="section-sub">Assign thumbnails and scripts, then approve what comes back</div></div>
+    </div>
+    <div id="tasksContent"></div>
+  </div>
   <div class="page" id="page-mywork">
     <div class="section-header">
-      <div><div class="section-title">My Work</div><div class="section-sub">Submit what you've finished. The admin reviews it.</div></div>
+      <div><div class="section-title">My Tasks</div><div class="section-sub">Your tasks from the admin. Start them, add the link to your files, then submit for review.</div></div>
     </div>
     <div id="myworkContent"></div>
   </div>
@@ -2846,6 +2876,7 @@
       const invTab = document.getElementById('invoicesTab'); if (invTab) invTab.style.display = showFull ? 'flex' : 'none';
       const wlTab = document.getElementById('worklogTab'); if (wlTab) wlTab.style.display = showFull ? 'flex' : 'none';
       const glTab = document.getElementById('goalsTab'); if (glTab) glTab.style.display = showFull ? 'flex' : 'none';
+      const tkTab = document.getElementById('tasksTab'); if (tkTab) tkTab.style.display = showFull ? 'flex' : 'none';
 
       document.getElementById('addColBtn').style.display = showFull ? 'inline-block' : 'none';
       if (arb) arb.style.display = 'none';
@@ -2899,7 +2930,7 @@
     let startPage = 'crm';
     try { startPage = localStorage.getItem('agency_os_page') || 'crm'; } catch(e) {}
     const allowed = {
-      admin: ['crm','clients','leaderboard','goals','finance','leads','invoices','worklog'],
+      admin: ['crm','tasks','clients','leaderboard','goals','finance','leads','invoices','worklog'],
       editor: ['crm','leaderboard','goals'],
       client: ['crm']
     };
@@ -2917,6 +2948,7 @@
   function switchPage(page) {
     if (isMaker() && page !== 'mywork') page = 'mywork';            // designers & scriptwriters only have My Work
     if (page === 'mywork' && !isMaker()) return;
+    if (page === 'tasks' && !(isAdmin() && !foodOnlyMode() && !leadsOnlyMode())) return;
     if (page === 'finance' && !isAdmin()) return;
     if (page === 'finance' && leadsOnlyMode()) return;
     if (page === 'clients' && !isAdmin()) return;
@@ -2930,6 +2962,7 @@
     if (page === 'invoices' && typeof INV !== 'undefined') INV.mounted = false;
     if (page === 'goals' && typeof GL !== 'undefined') GL.lastFetch = 0;
     if (page === 'mywork' && typeof MW !== 'undefined') MW.loaded = false;
+    if (page === 'tasks' && typeof TK !== 'undefined') TK.loaded = false;
     try { localStorage.setItem('agency_os_page', page); } catch(e) {}
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
@@ -3051,6 +3084,7 @@
     if (currentPage === 'worklog') renderWorkLog();
     if (currentPage === 'goals') renderGoals();
     if (currentPage === 'mywork') renderMyWork();
+    if (currentPage === 'tasks') renderTasks();
     populateEditorFilter();
   }
 
@@ -7462,6 +7496,18 @@
     let html = '';
     html += `<div class="team-section"><h4>Admin Password</h4><div class="password-row"><div class="pwd-field"><input type="password" id="adminPassInput" value="" placeholder="New admin password" autocomplete="new-password"><button type="button" class="pwd-toggle" onclick="togglePwd('adminPassInput',this)">👁</button></div><button onclick="changeAdminPass()">Update</button></div></div>`;
 
+    html += `<div class="team-section add-member"><h4 style="margin-bottom:6px">＋ Add a team member</h4>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Choose their job. <b>Video editors</b> get the project board, leaderboard and goals. <b>Designers</b> and <b>scriptwriters</b> only get <b>My Tasks</b>, where they see the tasks you assign in 🎨 Design & Scripts. Nobody but you ever sees clients' prices or finance.</div>
+      <div class="login-add">
+        <input id="newMemberName" placeholder="Their name" maxlength="60">
+        <select id="newMemberKind" onchange="document.getElementById('newMemberTeam').style.display = this.value === 'editor' ? '' : 'none'">
+          <option value="editor">🎬 Video editor</option><option value="designer">🖼️ Designer</option><option value="scriptwriter">✍️ Scriptwriter</option>
+        </select>
+        <select id="newMemberTeam">${(data.teams || []).map(t => `<option value="${escapeAttr(t.id)}">Team: ${escapeHtml(t.name)}</option>`).join('')}<option value="individual">Individual (no team)</option></select>
+        <button class="btn btn-primary btn-sm" onclick="addTeamMember()">＋ Add</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted)">A starting password pops up. Send it to them privately. They sign in on the <b>Editor</b> tab.</div>
+    </div>`;
     html += `<div class="team-section"><h4 style="margin-bottom:6px">Team & Member Management</h4>
       <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">Drag members between teams. Click ★ to make someone team leader. Click × to remove.</div>
       <div class="dnd-arena" id="dndArena">`;
@@ -7526,7 +7572,7 @@
     const accts = data.editorAccounts || [];
     html += `<div class="team-section"><h4>Team Logins (${accts.length})</h4>
       <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Everyone on your team signs in on the <b>Editor</b> tab with their name and password. Choose each person's job: video editors get the project board, leaderboard and goals; designers and scriptwriters get a simple <b>My Work</b> page to submit thumbnails or scripts.</div>
-      <div class="login-add">
+      <div class="login-add" style="display:none">
         <input id="newLoginName" placeholder="Name" maxlength="60">
         <select id="newLoginKind"><option value="editor">🎬 Video editor</option><option value="designer">🖼️ Designer</option><option value="scriptwriter">✍️ Scriptwriter</option></select>
         <button class="btn btn-primary btn-sm" onclick="addTeamLogin()">＋ Add a login</button>
@@ -9067,80 +9113,151 @@
     document.body.appendChild(box); setTimeout(() => box.remove(), 3800);
   }
 
-  // ===================== MY WORK (designers & scriptwriters) =====================
-  // They submit thumbnails/scripts here; it lands in the admin's Work Log as "Submitted". No money, no clients.
-  const MW = { period: null, rows: [], loaded: false };
-  const MW_KIND = { designer: { unit: 'thumbnail', units: 'Thumbnails', icon: '🖼️', title: 'e.g. Thumbnails for vlog #32' },
-                    scriptwriter: { unit: 'script', units: 'Scripts', icon: '✍️', title: 'e.g. Script for podcast ep. 14' } };
+  // ===================== MY TASKS (designers & scriptwriters) =====================
+  // Their own assigned tasks from crm_my_tasks: no clients, no money.
+  const MW = { rows: [], loaded: false };
+  const TK_KIND = { thumbnail: { maker: 'designer', unit: 'thumbnail', units: 'Thumbnails', icon: '🖼️', label: 'Thumbnails' },
+                    script: { maker: 'scriptwriter', unit: 'script', units: 'Scripts', icon: '✍️', label: 'Scripts' } };
+  const TK_STATUS = { 'Assigned': 'status-assigned', 'In Progress': 'status-progress', 'Submitted': 'status-review', 'Needs Changes': 'status-revision', 'Done': 'status-done' };
   function isMaker() { return !!(session && session.role === 'editor' && session.kind && session.kind !== 'editor'); }
   function makerKind() { return isMaker() ? session.kind : null; }
+  function tkDue(deadline, status) {
+    if (!deadline) return '<span class="wl-muted">No deadline</span>';
+    const d = new Date(deadline + 'T23:59:59'), days = Math.ceil((d - new Date()) / 86400000);
+    const label = invDate(deadline);
+    if (status === 'Done') return ie(label);
+    if (days < 0) return `<span class="tk-late">⚠ ${ie(label)} (overdue)</span>`;
+    if (days === 0) return `<span class="tk-soon">${ie(label)} (today)</span>`;
+    if (days <= 2) return `<span class="tk-soon">${ie(label)} (in ${days} day${days === 1 ? '' : 's'})</span>`;
+    return ie(label);
+  }
+  const tkLink = u => /^https?:\/\//i.test(u || '') ? `<a href="${ie(u)}" target="_blank" rel="noopener noreferrer">🔗 Open files</a>` : '';
+  const tkMultiline = s => ie(s || '').replace(/\n/g, '<br>');
+
   async function renderMyWork(force) {
     if (!isMaker()) return;
     const el = document.getElementById('myworkContent'); if (!el) return;
     if (el.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    if (!MW.period) MW.period = currentPeriodKey();
     if (!MW.loaded || force) {
-      const { data: list, error } = await db.rpc('crm_my_work', { p_period: MW.period });
-      if (error) { el.innerHTML = `<div class="inv-empty">Couldn't load your work. ${ie(error.message)}</div>`; return; }
+      const { data: list, error } = await db.rpc('crm_my_tasks');
+      if (error) { el.innerHTML = `<div class="inv-empty">Couldn't load your tasks. ${ie(error.message)}</div>`; return; }
       MW.rows = list || []; MW.loaded = true;
     }
-    const K = MW_KIND[makerKind()], rows = MW.rows;
-    const total = rows.reduce((a, r) => a + (Number(r.qty) || 0), 0), waiting = rows.filter(r => r.status === 'submitted').length;
-    const now = new Date(), today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-    const isThisMonth = MW.period === currentPeriodKey();
-    const safeLink = u => /^https?:\/\//i.test(u || '') ? `<a href="${ie(u)}" target="_blank" rel="noopener noreferrer">🔗 Open</a>` : '';
-    el.innerHTML = `
-      <div class="wl-period">
-        <button class="btn btn-secondary btn-sm" onclick="mwGo(-1)" aria-label="Previous month">‹</button>
-        <div class="wl-period-label">${ie(periodKeyToLabel(MW.period))}${isThisMonth ? ' <span>(this month)</span>' : ''}</div>
-        <button class="btn btn-secondary btn-sm" onclick="mwGo(1)" aria-label="Next month">›</button>
-      </div>
-      <div class="inv-stats wl-stats">
-        <div class="inv-stat"><span>${K.icon} ${K.units} this month</span><b>${Math.round(total * 10) / 10}</b></div>
-        <div class="inv-stat"><span>⏳ Waiting for approval</span><b>${waiting}</b></div>
-      </div>
-      <div class="inv-card">
-        <div class="inv-card-title">${K.icon} Submit your work</div>
-        <div class="mw-form">
-          <label class="inv-field"><span>Date</span><input type="date" id="mwDate" value="${today}"></label>
-          <label class="inv-field"><span>How many ${K.units.toLowerCase()}</span><input type="number" id="mwQty" min="1" max="500" step="1" placeholder="e.g. 3"></label>
-          <label class="inv-field mw-wide"><span>Title</span><input id="mwTitle" maxlength="200" placeholder="${ie(K.title)}"></label>
-          <label class="inv-field mw-wide"><span>Link to the files (optional)</span><input id="mwLink" maxlength="500" placeholder="https://drive.google.com/…"></label>
-          <label class="inv-field mw-wide"><span>Note (optional)</span><input id="mwNote" maxlength="500" placeholder="Anything the admin should know"></label>
-          <button class="btn btn-primary" onclick="mwSubmit()">Submit</button>
+    const kind = makerKind() === 'designer' ? 'thumbnail' : 'script', K = TK_KIND[kind];
+    const open = MW.rows.filter(t => t.status !== 'Done'), done = MW.rows.filter(t => t.status === 'Done');
+    const thisMonth = done.filter(t => t.done_at && periodKeyFor(t.done_at) === currentPeriodKey());
+    const todo = open.filter(t => t.status !== 'Submitted').length, waiting = open.filter(t => t.status === 'Submitted').length;
+    const cards = open.map(t => `
+      <div class="tk-card ${t.status === 'Needs Changes' ? 'tk-changes' : ''}">
+        <div class="tk-card-top">
+          <div><div class="tk-title">${ie(t.title)}</div>
+            <div class="tk-meta">${K.icon} ${ie(wlFmt(t.qty))} ${ie(Number(t.qty) === 1 ? K.unit : K.unit + 's')} · Due ${tkDue(t.deadline, t.status)}</div></div>
+          <span class="status-pill ${TK_STATUS[t.status] || ''}">${ie(t.status)}</span>
         </div>
+        ${t.status === 'Needs Changes' ? '<div class="tk-alert">↺ Changes requested. Update your files and submit again.</div>' : ''}
+        ${t.brief ? `<div class="tk-brief"><b>Instructions</b><br>${tkMultiline(t.brief)}</div>` : ''}
+        <div class="tk-actions">
+          ${t.status === 'Assigned' ? `<button class="btn btn-secondary btn-sm" onclick="mtSet('${ie(t.id)}','In Progress')">▶ Start</button>` : ''}
+          <input id="mtLink_${ie(t.id)}" value="${ie(t.link || '')}" placeholder="Link to your files (Google Drive, Dropbox…)" maxlength="500">
+          <input id="mtNote_${ie(t.id)}" value="${ie(t.maker_note || '')}" placeholder="Note for the admin (optional)" maxlength="500">
+          <button class="btn btn-primary btn-sm" onclick="mtSubmit('${ie(t.id)}')">${t.status === 'Submitted' ? 'Update submission' : 'Submit for review'}</button>
+        </div>
+        ${t.status === 'Submitted' ? '<div class="tk-wait">⏳ Waiting for the admin to review</div>' : ''}
+      </div>`).join('');
+    el.innerHTML = `
+      <div class="inv-stats wl-stats">
+        <div class="inv-stat"><span>📝 To do</span><b>${todo}</b></div>
+        <div class="inv-stat"><span>⏳ Waiting for review</span><b>${waiting}</b></div>
+        <div class="inv-stat"><span>✓ Done this month</span><b>${thisMonth.reduce((a, t) => a + (Number(t.qty) || 0), 0)}</b><small class="wl-muted">${K.units.toLowerCase()}</small></div>
       </div>
-      <div class="inv-card">
-        <div class="inv-card-title">Your submissions <span class="inv-hint">${rows.length} this month</span></div>
-        ${rows.length ? `<div class="table-scroll"><table class="wl-table"><thead><tr><th>Date</th><th>Title</th><th class="num">${ie(K.units)}</th><th>Files</th><th>Status</th><th></th></tr></thead><tbody>
-          ${rows.map(r => `<tr><td>${ie(r.work_date ? invDate(r.work_date) : '—')}</td><td>${ie(r.title || '—')}${r.note ? `<div class="wl-muted" style="font-size:12.5px">${ie(r.note)}</div>` : ''}</td>
-            <td class="num"><b>${ie(wlFmt(r.qty))}</b></td><td>${safeLink(r.link)}</td>
-            <td>${r.status === 'approved' ? '<span class="status-pill status-done">✓ Approved</span>' : '<span class="status-pill status-progress">Submitted</span>'}</td>
-            <td>${r.status === 'submitted' ? `<button class="inv-item-del" title="Delete (only before it's approved)" onclick="mwDelete('${ie(r.id)}')">✕</button>` : ''}</td></tr>`).join('')}
-          </tbody></table></div>` : `<div class="wl-none">Nothing submitted for this month yet.</div>`}
-        <div class="wl-muted" style="font-size:12.5px;margin-top:8px">You can delete a submission until the admin approves it.</div>
-      </div>`;
+      ${cards || `<div class="inv-empty"><div style="font-size:38px">🎉</div><b>No open tasks.</b><br>New tasks from the admin will appear here.</div>`}
+      ${done.length ? `<details class="tk-done"><summary>✓ Done (${done.length})</summary>${done.map(t => `<div class="tk-done-row"><span>✓ ${ie(t.title)}</span><span class="wl-muted">${ie(wlFmt(t.qty))} ${ie(K.unit)}${Number(t.qty) === 1 ? '' : 's'} · ${t.done_at ? ie(invDate(String(t.done_at).slice(0, 10))) : ''}</span></div>`).join('')}</details>` : ''}`;
   }
-  async function mwGo(d) { MW.period = wlShift(MW.period, d); MW.loaded = false; renderMyWork(true); }
-  async function mwSubmit() {
-    const v = id => (document.getElementById(id).value || '').trim();
-    const qty = Number(v('mwQty'));
-    if (!v('mwDate')) { showToast('Pick a date'); return; }
-    if (!(qty >= 1 && qty <= 500)) { showToast('Enter how many (1 to 500)'); document.getElementById('mwQty').focus(); return; }
-    if (!v('mwTitle')) { showToast('Add a short title'); document.getElementById('mwTitle').focus(); return; }
-    if (v('mwLink') && !/^https?:\/\//i.test(v('mwLink'))) { showToast('The link must start with https://'); return; }
-    const { error } = await db.rpc('crm_work_submit', { p_date: v('mwDate'), p_qty: qty, p_title: v('mwTitle'), p_link: v('mwLink') || null, p_note: v('mwNote') || null });
-    if (error) { showToast(error.message); return; }
+  async function mtSet(id, status) {
+    const { data: ok, error } = await db.rpc('crm_task_update', { p_id: id, p_status: status, p_link: null, p_note: null });
+    if (error || !ok) { showToast(error ? error.message : 'Could not update this task'); }
+    MW.loaded = false; renderMyWork(true);
+  }
+  async function mtSubmit(id) {
+    const link = (document.getElementById('mtLink_' + id).value || '').trim(), note = (document.getElementById('mtNote_' + id).value || '').trim();
+    if (!link) { showToast('Add the link to your files first'); document.getElementById('mtLink_' + id).focus(); return; }
+    if (!/^https?:\/\//i.test(link)) { showToast('The link must start with https://'); return; }
+    const { data: ok, error } = await db.rpc('crm_task_update', { p_id: id, p_status: 'Submitted', p_link: link, p_note: note });
     document.activeElement && document.activeElement.blur();
-    MW.period = periodKeyFor(v('mwDate') + 'T12:00:00'); MW.loaded = false; await renderMyWork(true);
-    showToast('Submitted ✓ The admin will review it');
+    if (error || !ok) { showToast(error ? error.message : 'Could not submit'); }
+    else showToast('Submitted ✓ The admin will review it');
+    MW.loaded = false; renderMyWork(true);
   }
-  function mwDelete(id) {
-    showConfirm('Delete this submission?', 'Only do this if it was added by mistake.', 'Delete', async () => {
-      const { data: ok, error } = await db.rpc('crm_work_delete', { p_id: id });
-      if (error || !ok) { showToast(error ? error.message : 'This one was already approved, so it can\'t be deleted'); }
-      else showToast('Deleted');
-      MW.loaded = false; renderMyWork(true);
+
+  // ===================== DESIGN & SCRIPTS (admin assigns tasks) =====================
+  const TK = { rows: [], loaded: false, lastFetch: 0, timer: null };
+  async function renderTasks(force) {
+    if (!isAdmin()) return;
+    const el = document.getElementById('tasksContent'); if (!el) return;
+    if (el.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (!TK.loaded || force || Date.now() - TK.lastFetch > 30000) {
+      const { data: rows, error } = await db.from('tasks').select('*').order('created_at', { ascending: false });
+      if (error) { el.innerHTML = `<div class="inv-empty">Couldn't load tasks. ${ie(error.message)}</div>`; return; }
+      TK.rows = rows || []; TK.loaded = true; TK.lastFetch = Date.now();
+    }
+    if (!TK.timer) TK.timer = setInterval(() => { if (currentPage === 'tasks') renderTasks(true); }, 30000);
+    const people = kind => (data.editorAccounts || []).filter(a => (a.kind || 'editor') === TK_KIND[kind].maker).map(a => a.name).sort();
+    const clients = knownClientNames();
+    const today = new Date(), iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const section = kind => {
+      const K = TK_KIND[kind], ppl = people(kind), rows = TK.rows.filter(t => t.kind === kind);
+      const open = rows.filter(t => t.status !== 'Done'), done = rows.filter(t => t.status === 'Done' && t.done_at && periodKeyFor(t.done_at) === currentPeriodKey());
+      const waiting = open.filter(t => t.status === 'Submitted').length;
+      const form = ppl.length ? `
+        <div class="tk-form">
+          <label class="inv-field"><span>Assign to</span><select id="tkWho_${kind}">${ppl.map(n => `<option>${ie(n)}</option>`).join('')}</select></label>
+          <label class="inv-field"><span>How many ${K.units.toLowerCase()}</span><input id="tkQty_${kind}" type="number" min="1" max="500" step="1" value="1"></label>
+          <label class="inv-field"><span>Deadline</span><input id="tkDue_${kind}" type="date" value="${iso(new Date(today.getTime() + 2 * 86400000))}"></label>
+          <label class="inv-field tk-wide"><span>Title</span><input id="tkTitle_${kind}" maxlength="200" placeholder="${kind === 'thumbnail' ? 'e.g. Thumbnails for vlog #32' : 'e.g. Script for podcast ep. 14'}"></label>
+          <label class="inv-field tk-wide"><span>Client <em class="wl-muted" style="font-style:normal">🔒 only you see this</em></span><input id="tkClient_${kind}" list="tkClients" placeholder="optional"></label>
+          <label class="inv-field tk-full"><span>Instructions (they will see this)</span><textarea id="tkBrief_${kind}" rows="2" maxlength="2000" placeholder="${kind === 'thumbnail' ? 'Style, text on the thumbnail, sizes, reference links…' : 'Topic, length, tone, key points, reference links…'}"></textarea></label>
+          <button class="btn btn-primary" onclick="tkCreate('${kind}')">＋ Assign task</button>
+        </div>` : `<div class="tk-none">No ${K.maker}s yet. Add one in <a href="#" onclick="openSettings();return false">⚙ Settings → Add a team member</a> and choose <b>${kind === 'thumbnail' ? '🖼️ Designer' : '✍️ Scriptwriter'}</b>.</div>`;
+      const row = t => `<tr>
+          <td><b>${ie(t.title)}</b>${t.client ? ` <span class="client-pill" style="font-size:11.5px;padding:2px 7px">${ie(t.client)}</span>` : ''}${t.brief ? `<div class="wl-muted" style="font-size:12.5px;max-width:360px">${ie(t.brief.length > 120 ? t.brief.slice(0, 120) + '…' : t.brief)}</div>` : ''}${t.maker_note ? `<div style="font-size:12.5px;color:var(--text-dim)">💬 ${ie(t.maker_note)}</div>` : ''}</td>
+          <td>${ie(t.assignee || '—')}</td><td class="num">${ie(wlFmt(t.qty))}</td><td>${tkDue(t.deadline, t.status)}</td>
+          <td><span class="status-pill ${TK_STATUS[t.status] || ''}">${ie(t.status)}</span></td><td>${tkLink(t.link)}</td>
+          <td style="white-space:nowrap">${t.status === 'Submitted' ? `<button class="btn btn-primary btn-sm" onclick="tkSet('${ie(t.id)}','Done')">✓ Approve</button> <button class="btn btn-secondary btn-sm" onclick="tkSet('${ie(t.id)}','Needs Changes')">↺ Needs changes</button> ` : ''}${t.status === 'Done' ? `<button class="btn btn-ghost btn-sm" onclick="tkSet('${ie(t.id)}','Needs Changes')" title="Undo approval">Undo</button> ` : ''}<button class="inv-item-del" title="Delete task" onclick="tkDelete('${ie(t.id)}')">✕</button></td></tr>`;
+      const table = list => `<div class="table-scroll"><table class="wl-table"><thead><tr><th>Task</th><th>Who</th><th class="num">${K.units}</th><th>Deadline</th><th>Status</th><th>Files</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
+      return `<div class="inv-card tk-section">
+        <div class="tk-head"><div class="gl-icon">${K.icon}</div><div><div class="gl-title">${K.label}</div><div class="gl-rule">Assigned to your ${K.maker}s · ${open.length} open${waiting ? ` · <b style="color:var(--accent)">${waiting} waiting for your approval</b>` : ''}</div></div></div>
+        ${form}
+        ${open.length ? table(open) : '<div class="wl-none">No open tasks.</div>'}
+        ${done.length ? `<details class="tk-done"><summary>✓ Done this month (${done.length})</summary>${table(done)}</details>` : ''}
+      </div>`;
+    };
+    el.innerHTML = `<datalist id="tkClients">${clients.map(n => `<option value="${ie(n)}">`).join('')}</datalist>
+      <div class="wl-help">Assign thumbnails to designers and scripts to scriptwriters. They see only their own tasks and instructions (never the client or any money), start them, add the link to their files and submit. You approve here, and approved tasks are added to the <b>Work Log</b> for pay automatically.</div>
+      ${section('thumbnail')}${section('script')}`;
+  }
+  async function tkCreate(kind) {
+    const v = id => (document.getElementById(id + '_' + kind).value || '').trim();
+    const qty = Number(v('tkQty'));
+    if (!v('tkTitle')) { showToast('Give the task a title'); document.getElementById('tkTitle_' + kind).focus(); return; }
+    if (!(qty >= 1 && qty <= 500)) { showToast('How many? (1 to 500)'); return; }
+    const row = { id: 'tk_' + Date.now() + '_' + Math.floor(Math.random() * 1e6), kind, assignee: v('tkWho'), title: v('tkTitle'), qty,
+      deadline: v('tkDue') || null, client: v('tkClient') || null, brief: v('tkBrief') || null, status: 'Assigned' };
+    const { error } = await db.from('tasks').insert(row);
+    if (error) { showToast('Could not assign: ' + error.message); return; }
+    document.activeElement && document.activeElement.blur();
+    showToast(`Task assigned to ${row.assignee}`); renderTasks(true);
+  }
+  async function tkSet(id, status) {
+    const { error } = await db.from('tasks').update({ status }).eq('id', id);
+    if (error) { showToast('Could not update: ' + error.message); return; }
+    showToast(status === 'Done' ? 'Approved ✓ Added to the Work Log' : status === 'Needs Changes' ? 'Sent back for changes' : 'Updated');
+    renderTasks(true);
+  }
+  function tkDelete(id) {
+    showConfirm('Delete this task?', 'It will be removed for you and the person it was assigned to.', 'Delete', async () => {
+      const { error } = await db.from('tasks').delete().eq('id', id);
+      if (error) { showToast('Could not delete: ' + error.message); return; }
+      renderTasks(true); showToast('Task deleted');
     }, true);
   }
 
@@ -9156,6 +9273,23 @@
     }
     await saveData(); renderAdminSettings(); renderAll();
     showToast(`${a.name} is now a ${KIND_LABEL[kind].replace(/^\S+\s/, '').toLowerCase()}`);
+  }
+  async function addTeamMember() {
+    const name = (document.getElementById('newMemberName').value || '').trim().split(/\s+/).join(' ');
+    const kind = document.getElementById('newMemberKind').value, team = document.getElementById('newMemberTeam').value;
+    if (!name) { showToast('Type their name'); document.getElementById('newMemberName').focus(); return; }
+    if (name.length > 60) { showToast('That name is too long'); return; }
+    if ((data.editorAccounts || []).some(a => a.name.toLowerCase() === name.toLowerCase()) || allEditors().some(n => n.toLowerCase() === name.toLowerCase())) { showToast('Someone with that name already exists'); return; }
+    const pw = newStartPassword();
+    pushUndo(); data.editorAccounts = data.editorAccounts || [];
+    data.editorAccounts.push({ name, password: pw, kind });
+    if (kind === 'editor') {
+      const t = (data.teams || []).find(x => x.id === team);
+      if (t) t.members.push(name); else { data.individuals = data.individuals || []; data.individuals.push(name); }
+    }
+    await saveData(); renderAdminSettings(); renderAll();
+    showToast(`${name} added as ${KIND_LABEL[kind].replace(/^\S+\s/, '').toLowerCase()}`);
+    setTimeout(() => announcePassword(name, pw), 300);
   }
   async function addTeamLogin() {
     const name = (document.getElementById('newLoginName').value || '').trim().split(/\s+/).join(' ');

@@ -90,6 +90,22 @@ alter table work_log add column if not exists title text;
 alter table work_log add column if not exists link text;
 alter table work_log add column if not exists status text not null default 'approved';
 alter table work_log add column if not exists created_by text;
+-- Thumbnail and script tasks the admin assigns to designers and scriptwriters
+create table if not exists tasks (
+  id text primary key, kind text not null, assignee text, title text not null, client text,
+  qty numeric not null default 1, deadline text, status text not null default 'Assigned',
+  link text, brief text, maker_note text, created_at timestamptz default now(), updated_at timestamptz default now(),
+  done_at timestamptz
+);
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'tasks_safe') then
+    alter table tasks add constraint tasks_safe check (
+      id ~ '^[A-Za-z0-9_-]{1,100}$' and kind in ('thumbnail', 'script') and qty > 0 and qty <= 500
+      and status in ('Assigned', 'In Progress', 'Submitted', 'Needs Changes', 'Done')
+      and length(title) between 1 and 200 and (deadline is null or deadline ~ '^\d{4}-\d{2}-\d{2}$')
+      and (link is null or (link ~* '^https?://' and length(link) <= 500)));
+  end if;
+end $$;
 -- Monthly goals: feedback events, admin corrections and the goal settings
 create table if not exists project_events (
   id bigint generated always as identity primary key, project_id text, editor text, period text,
@@ -438,41 +454,77 @@ begin
   return out;
 end $$;
 
--- ───────────── Designers & scriptwriters: their own work ─────────────
-create or replace function crm_my_work(p_period text) returns setof jsonb
-language sql stable security definer set search_path = public as $$
-  select jsonb_build_object('id', w.id, 'work_date', w.work_date, 'qty', w.qty, 'title', w.title, 'link', w.link,
-                            'note', w.note, 'status', w.status, 'created_at', w.created_at)
-  from work_log w
-  where crm_role() = 'editor' and crm_kind() in ('designer', 'scriptwriter')
-    and w.person = crm_name() and w.role = crm_kind() and w.period = p_period
-  order by w.work_date desc nulls last, w.created_at desc $$;
+-- ───────────── Designers & scriptwriters: assigned tasks ─────────────
+drop function if exists crm_my_work(text);
+drop function if exists crm_work_submit(text, numeric, text, text, text);
+drop function if exists crm_work_delete(text);
 
-create or replace function crm_work_submit(p_date text, p_qty numeric, p_title text, p_link text, p_note text) returns text
+-- A task can only go to a login with the right job; finishing it adds it to the Work Log for pay
+create or replace function crm_task_rules() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare k text := crm_kind(); me text := crm_name(); d date; today date := (now() at time zone 'Asia/Dhaka')::date; v_id text;
 begin
-  if crm_role() is distinct from 'editor' or k not in ('designer', 'scriptwriter') then raise exception 'Only designers and scriptwriters submit work here'; end if;
-  if p_date !~ '^\d{4}-\d{2}-\d{2}$' then raise exception 'Pick a date'; end if;
-  d := p_date::date;
-  if d > today + 1 or d < date_trunc('month', today - interval '1 month')::date then raise exception 'Use a date from this month or last month'; end if;
-  if p_qty is null or p_qty <= 0 or p_qty > 500 then raise exception 'Enter how many (1 to 500)'; end if;
-  if coalesce(trim(p_title), '') = '' or length(p_title) > 200 then raise exception 'Add a short title (up to 200 characters)'; end if;
-  if p_link is not null and trim(p_link) <> '' and (p_link !~* '^https?://' or length(p_link) > 500) then raise exception 'The link must start with http:// or https://'; end if;
-  if length(coalesce(p_note, '')) > 500 then raise exception 'The note is too long'; end if;
-  if (select count(*) from work_log where person = me and created_at > now() - interval '1 hour') >= 60 then raise exception 'Too many submissions in an hour'; end if;
-  v_id := 'ws_' || substr(md5(random()::text || clock_timestamp()::text), 1, 20);
-  insert into work_log (id, period, work_date, person, role, qty, title, link, note, status, created_by)
-  values (v_id, to_char(d, 'YYYY-MM'), p_date, me, k, p_qty, trim(p_title), nullif(trim(p_link), ''), nullif(trim(p_note), ''), 'submitted', 'login:' || me);
-  return v_id;
+  if new.assignee is not null and not exists (select 1 from editor_accounts a where a.name = new.assignee
+       and a.kind = case new.kind when 'thumbnail' then 'designer' else 'scriptwriter' end) then
+    raise exception '% is not a %', new.assignee, case new.kind when 'thumbnail' then 'designer' else 'scriptwriter' end;
+  end if;
+  if new.status = 'Done' and (tg_op = 'INSERT' or old.status is distinct from 'Done') then new.done_at := now(); end if;
+  if new.status <> 'Done' then new.done_at := null; end if;
+  new.updated_at := now();
+  return new;
 end $$;
+drop trigger if exists task_rules on tasks;
+create trigger task_rules before insert or update on tasks for each row execute function crm_task_rules();
 
-create or replace function crm_work_delete(p_id text) returns boolean
+create or replace function crm_task_to_worklog() returns trigger
 language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then delete from work_log where id = 'task_' || old.id; return old; end if;
+  if new.status = 'Done' and new.assignee is not null then
+    insert into work_log (id, period, work_date, person, role, qty, client, title, link, note, status, created_by)
+    values ('task_' || new.id, crm_period_of(new.done_at), to_char(new.done_at at time zone 'Asia/Dhaka', 'YYYY-MM-DD'), new.assignee,
+            case new.kind when 'thumbnail' then 'designer' else 'scriptwriter' end, new.qty, new.client, new.title, new.link,
+            new.maker_note, 'approved', 'task')
+    on conflict (id) do update set period = excluded.period, work_date = excluded.work_date, person = excluded.person,
+      role = excluded.role, qty = excluded.qty, client = excluded.client, title = excluded.title, link = excluded.link,
+      note = excluded.note, status = 'approved';
+  else
+    delete from work_log where id = 'task_' || new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists task_to_worklog on tasks;
+create trigger task_to_worklog after insert or update or delete on tasks for each row execute function crm_task_to_worklog();
+
+-- What a designer/scriptwriter sees: only their own tasks, never the client
+create or replace function crm_my_tasks() returns setof jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', t.id, 'kind', t.kind, 'title', t.title, 'qty', t.qty, 'deadline', t.deadline,
+                            'status', t.status, 'link', t.link, 'brief', t.brief, 'maker_note', t.maker_note,
+                            'created_at', t.created_at, 'done_at', t.done_at)
+  from tasks t
+  where crm_role() = 'editor' and crm_kind() in ('designer', 'scriptwriter') and t.assignee = crm_name()
+    and t.kind = case crm_kind() when 'designer' then 'thumbnail' else 'script' end
+    and (t.status <> 'Done' or t.done_at > now() - interval '62 days')
+  order by (t.status = 'Done'), t.deadline nulls last, t.created_at $$;
+
+-- What they can change: start it, add the file link and a note, submit it for review (never mark it Done)
+create or replace function crm_task_update(p_id text, p_status text, p_link text, p_note text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare t tasks;
 begin
   if crm_role() is distinct from 'editor' or crm_kind() not in ('designer', 'scriptwriter') then raise exception 'Not allowed'; end if;
-  delete from work_log where id = p_id and person = crm_name() and status = 'submitted';
-  return found;
+  select * into t from tasks where id = p_id and assignee = crm_name();
+  if not found then return false; end if;
+  if t.status = 'Done' then raise exception 'This task is already approved'; end if;
+  if p_status is not null and p_status not in ('In Progress', 'Submitted') then raise exception 'Not allowed'; end if;
+  if p_link is not null and trim(p_link) <> '' and (p_link !~* '^https?://' or length(p_link) > 500) then raise exception 'The link must start with https://'; end if;
+  if length(coalesce(p_note, '')) > 500 then raise exception 'The note is too long'; end if;
+  if p_status = 'Submitted' and coalesce(nullif(trim(p_link), ''), t.link) is null then raise exception 'Add the link to your files before submitting'; end if;
+  update tasks set status = coalesce(p_status, status),
+    link = case when p_link is null then link else nullif(trim(p_link), '') end,
+    maker_note = case when p_note is null then maker_note else nullif(trim(p_note), '') end
+  where id = p_id;
+  return true;
 end $$;
 
 -- ───────────── Safe helpers ─────────────
@@ -493,7 +545,7 @@ declare t text;
 begin
   foreach t in array array['settings','period_settings','columns','projects','teams','individuals',
     'editor_accounts','client_accounts','expenses','leads','project_bin','expense_bin','roster_history','invoices','work_log',
-    'project_pay','project_billing','client_rates','project_events','goal_adjust','crm_secrets','crm_sessions','crm_login_attempts','crm_passwords','crm_trusted_devices'] loop
+    'project_pay','project_billing','client_rates','project_events','goal_adjust','tasks','crm_secrets','crm_sessions','crm_login_attempts','crm_passwords','crm_trusted_devices'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists admin_all on %I', t);
     execute format('drop policy if exists staff_read on %I', t);
@@ -501,7 +553,7 @@ begin
   -- Admin can do everything on the app tables
   foreach t in array array['settings','period_settings','columns','projects','teams','individuals',
     'editor_accounts','client_accounts','expenses','leads','project_bin','expense_bin','roster_history','invoices','work_log',
-    'project_pay','project_billing','client_rates','project_events','goal_adjust'] loop
+    'project_pay','project_billing','client_rates','project_events','goal_adjust','tasks'] loop
     execute format($p$create policy admin_all on %I for all to authenticated
       using (crm_role() = 'admin') with check (crm_role() = 'admin')$p$, t);
   end loop;
@@ -625,7 +677,7 @@ revoke execute on all functions in schema public from public, anon;
 grant execute on function crm_role(), crm_name(), crm_whoami(), crm_login(text,text,text), crm_logout(),
   crm_set_admin_password(text), crm_public_settings(), crm_rename_login(text,text,text), crm_set_client_rate(text,text,numeric),
   crm_editor_projects(), crm_editor_save(jsonb), crm_editor_delete(text), crm_client_projects(), crm_client_save(jsonb),
-  crm_goal_stats(text), crm_kind(), crm_my_work(text), crm_work_submit(text,numeric,text,text,text), crm_work_delete(text) to authenticated;
+  crm_goal_stats(text), crm_kind(), crm_my_tasks(), crm_task_update(text,text,text,text) to authenticated;
 
 -- Own login: an editor/client can see their own account name and change their own password
 do $$
@@ -650,7 +702,7 @@ end $$;
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on settings, period_settings, columns, projects, teams, individuals,
   editor_accounts, client_accounts, expenses, leads, project_bin, expense_bin, roster_history, invoices, work_log,
-  project_pay, project_billing, client_rates, project_events, goal_adjust to authenticated;
+  project_pay, project_billing, client_rates, project_events, goal_adjust, tasks to authenticated;
 revoke all on crm_secrets, crm_sessions, crm_login_attempts, crm_passwords, crm_trusted_devices from authenticated, anon;
 -- Logged-out visitors get nothing
 revoke all on all tables in schema public from anon;
@@ -660,7 +712,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['projects','columns','expenses','leads','teams','individuals','settings',
-    'period_settings','project_bin','expense_bin'] loop
+    'period_settings','project_bin','expense_bin','tasks'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = t) then
       execute format('alter publication supabase_realtime add table %I', t);
     end if;
