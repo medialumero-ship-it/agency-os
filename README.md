@@ -38,6 +38,20 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 - **＋ New invoice** builds one by hand. **＋ Add unpaid finished projects** adds that client's unpaid videos.
 - **⬇ Download PDF** saves it. **✉ Email to client** sends it once email sending is set up (see Technical notes). Until then it downloads the PDF and opens your own email app with the message written for you.
 
+## 🧹 Fixing a money mistake (admin only)
+
+Open **Finance** and click **🧹 Fix a money mistake** (below the chart). It lists every amount recorded for the month you're viewing (use ‹ › to switch months), each with its own button. Every button asks you to confirm first.
+
+| Wrong amount | What to click |
+|---|---|
+| A project's revenue | **Remove amount** keeps the project with no price. **Use client's rate** recalculates it. **🗑 Delete project** moves the whole project to the 🗑 Bin. |
+| Taka revenue or a profit override | **Remove** |
+| An expense | **Remove** (goes to the Finance 🗑 Bin for 45 days) |
+| An invoice | **Delete invoice** (its videos keep their paid/unpaid status) |
+| A video marked paid by mistake | **Undo paid** puts it back to Unpaid |
+
+On the **Editors** board you can also click a project's revenue and press **Remove**. Pay mistakes (minutes, rates, extras) are fixed in the **Work Log**. Deleted projects and expenses can be restored from the 🗑 Bins.
+
 ## Work Log (admin only)
 
 **Editors (paid per project)**

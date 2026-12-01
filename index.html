@@ -1233,6 +1233,18 @@
   @media (max-width: 1100px) { .wl-form { grid-template-columns: 1fr 1fr 1fr; } .wl-note { grid-column: span 2; } .wl-form .inv-field { margin-bottom:12px; } .wl-add-btn { margin-bottom:12px; } }
   @media (max-width: 560px) { .wl-form { grid-template-columns: 1fr 1fr; } .wl-note { grid-column: 1 / -1; } .wl-add-btn { grid-column: 1 / -1; } .wl-grid { grid-template-columns: 1fr; } }
 
+  .mf-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 18px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .mf-box summary { cursor: pointer; font-weight: 800; color: var(--text); font-size: 15px; }
+  .mf-sec { margin-top: 16px; }
+  .mf-sec-title { font-weight: 800; color: var(--text); font-size: 14.5px; margin-bottom: 4px; }
+  .mf-help { font-size: 12.5px; color: var(--text-muted); margin-bottom: 6px; line-height: 1.45; }
+  .mf-none { font-size: 13.5px; color: var(--text-muted); padding: 6px 2px; }
+  .mf-line { display: grid; grid-template-columns: minmax(0, 1fr) 110px minmax(0, 400px); gap: 10px; align-items: center; padding: 9px 4px; border-top: 1px solid var(--border); }
+  .mf-main { min-width: 0; } .mf-sub { font-size: 12.5px; color: var(--text-muted); }
+  .mf-amt { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+  .mf-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .mf-danger { color: var(--red) !important; }
+  @media (max-width: 700px) { .mf-line { grid-template-columns: 1fr auto; } .mf-btns { grid-column: 1 / -1; justify-content: flex-start; } }
   .tk-section { margin-bottom: 16px; }
   #tasksContent a, #myworkContent a { color: var(--accent); font-weight: 600; }
   .tk-head { display:flex; gap:12px; align-items:center; margin-bottom:12px; }
@@ -1740,6 +1752,15 @@
     locked:'locked', editor_editable:'editorEditable', sort_order:'sortOrder'
   };
 
+  // Rows moved to the Bin by the database (an editor's delete, an admin fix) are stored in database
+  // format (raw_file, revenue_source, custom_fields…). Convert them so a restore brings back every field.
+  function binProject(pd) {
+    pd = pd || {};
+    if (!('raw_file' in pd) && !('revenue_source' in pd) && !('custom_fields' in pd)) return { ...pd };
+    const row = _dbToJs(pd, PROJECT_FIELDS);
+    if (pd.custom_fields && typeof pd.custom_fields === 'object') Object.assign(row, pd.custom_fields);
+    return row;
+  }
   function _dbToJs(row, fieldMap) {
     const out = {};
     for (const [dbKey, jsKey] of Object.entries(fieldMap)) {
@@ -1900,7 +1921,7 @@
 
       // Recycle bin
       data.recycleBin = (rBin.data || []).map(r => ({
-        ...(r.project_data || {}),
+        ...binProject(r.project_data),
         id: r.id,
         deletedAt: r.deleted_at,
         deletedBy: r.deleted_by
@@ -2352,7 +2373,7 @@
     case 'project_bin': {
       if (!data.recycleBin) data.recycleBin = [];
       if (eventType === 'INSERT' || eventType === 'UPDATE') {
-        const entry = { ...(nw.project_data||{}), id: nw.id, deletedAt: nw.deleted_at, deletedBy: nw.deleted_by };
+        const entry = { ...binProject(nw.project_data), id: nw.id, deletedAt: nw.deleted_at, deletedBy: nw.deleted_by };
         const idx = data.recycleBin.findIndex(x => x.id === entry.id);
         if (idx >= 0) data.recycleBin[idx] = entry; else data.recycleBin.push(entry);
         changed = true;
@@ -4892,6 +4913,7 @@
       <input type="number" min="0" step="any" id="revInput" value="${escapeAttr(gross)}" style="width:100%;padding:8px 10px;font-size:13px;background:rgba(244,237,228,1);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--font-ui)">
       <div id="revPreview" style="font-size:12.5px;color:var(--text-muted);margin-top:8px;display:${isFiverr||isTaka?'block':'none'}"></div>
       <div style="display:flex;gap:6px;margin-top:12px">
+        <button type="button" id="revRemove" title="Remove this amount (the project stays)" style="flex:1;padding:7px;font-size:12.5px;background:transparent;border:1px solid #e8b4a8;border-radius:7px;color:var(--red);cursor:pointer;font-family:inherit;font-weight:700">Remove</button>
         <button type="button" id="revCancel" style="flex:1;padding:7px;font-size:12.5px;background:transparent;border:1px solid var(--border);border-radius:7px;color:var(--text-muted);cursor:pointer;font-family:var(--font-ui)">Cancel</button>
         <button type="button" id="revSave" style="flex:1;padding:7px;font-size:12.5px;background:var(--green-deep);border:none;border-radius:7px;color:#ffffff;font-weight:700;cursor:pointer;font-family:var(--font-ui)">Save</button>
       </div>
@@ -4935,6 +4957,7 @@
     input.focus(); input.select();
     updatePreview();
     menu.querySelector('#revCancel').onclick = () => closeMenus();
+    menu.querySelector('#revRemove').onclick = () => { closeMenus(); if (r.revenue == null || r.revenue === '') { showToast('There is no amount to remove'); return; } removeRevenue(r.id); };
     const save = async () => {
       pushUndo();
       const gv = input.value.trim();
@@ -6854,6 +6877,7 @@
       </div>`;
 
     document.getElementById('financeContent').innerHTML = html;
+    renderMoneyFix();
   }
 
   async function updateMonthRate(val) {
@@ -9304,6 +9328,108 @@
     await saveData(); renderAdminSettings(); renderAll();
     setTimeout(() => announcePassword(name, pw), 300);
   }
+
+  // ===================== FIX A MONEY MISTAKE (admin, Finance page) =====================
+  // One list of every amount recorded for the month, each with a clear remove/undo button.
+  const MF = { open: false, ticket: 0 };
+  const mfUsd = n => '$' + (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const mfTitle = r => { const t = String(r.rawFile || '').trim(); const m = t.match(/^\[([^\]]+)\]/); const n = (m ? m[1] : t.split('\n')[0]).trim(); return n ? (n.length > 70 ? n.slice(0, 70) + '…' : n) : 'Untitled project'; };
+  const MF_SRC = { auto: "from the client's rate", other: 'typed by hand', fiverr: 'Fiverr (after 20% fee)', taka: 'entered in taka' };
+
+  async function removeRevenue(rowId) {
+    const r = data.rows.find(x => x.id === rowId); if (!r) return;
+    showConfirm('Remove this amount?', `${mfUsd(r.revenue)} will be removed from "${mfTitle(r)}". The project itself stays. You can type a new amount any time.`, 'Remove amount', async () => {
+      pushUndo();
+      r.revenue = null; r.revenueGross = null; r.revenueSource = 'other';   // 'other' = stays empty, not recalculated
+      r.revenueTakaAmount = null; r.revenueTakaRate = null;
+      if (!r.pointCalc) r.points = null;
+      renderAll(); await saveData(); showToast('Amount removed');
+    }, true);
+  }
+  async function autoRevenue(rowId) {
+    const r = data.rows.find(x => x.id === rowId); if (!r) return;
+    pushUndo(); r.revenueSource = null; renderAll(); await saveData();
+    showToast(crGet(r.client) ? "Price will be recalculated from the client's rate" : 'This client has no rate yet. Set one on the Clients page');
+  }
+
+  function renderMoneyFix() {
+    if (!isAdmin()) return;
+    const fc = document.getElementById('financeContent'); if (!fc || document.getElementById('moneyFix')) return;
+    const box = document.createElement('details'); box.id = 'moneyFix'; box.className = 'mf-box'; box.open = MF.open;
+    box.innerHTML = `<summary>🧹 Fix a money mistake <span class="wl-muted">· every amount recorded for ${ie(periodLabel())}, each with a remove button</span></summary><div id="mfBody"></div>`;
+    box.addEventListener('toggle', () => { MF.open = box.open; if (box.open) mfFill(); });
+    fc.prepend(box);
+    if (MF.open) mfFill();
+  }
+  async function mfFill() {
+    let body = document.getElementById('mfBody'); if (!body) return;
+    const ticket = MF.ticket = (MF.ticket || 0) + 1;
+    if (!body.innerHTML) body.innerHTML = '<div class="wl-none">Loading…</div>';
+    const pk = activePeriodKey(), [yy, mm] = pk.split('-').map(Number);
+    const start = `${pk}-01`, end = `${pk}-${String(new Date(yy, mm, 0).getDate()).padStart(2, '0')}`;
+    const [inv, bill] = await Promise.all([
+      db.from('invoices').select('id,number,client,total,status,issue_date,currency').gte('issue_date', start).lte('issue_date', end),
+      db.from('project_billing').select('project_id,paid,paid_at,invoice_id').eq('paid', true)
+    ]);
+    if (ticket !== MF.ticket) return;                     // a newer refresh is on its way
+    body = document.getElementById('mfBody'); if (!body) return;  // Finance may have re-drawn meanwhile
+    const rows = (data.rows || []).filter(r => (r.period || currentPeriodKey()) === pk && r.revenue != null && r.revenue !== '' && Number(r.revenue) !== 0);
+    const taka = (data.takaRevenue || {})[pk], over = (data.profitOverride || {})[pk];
+    const exps = (data.expenses || {})[pk] || [];
+    const invoices = inv.error ? [] : (inv.data || []);
+    const paid = bill.error ? [] : (bill.data || []).filter(b => b.paid_at && periodKeyFor(b.paid_at) === pk).map(b => ({ b, r: data.rows.find(x => x.id === b.project_id) })).filter(x => x.r);
+    const sec = (title, help, inner) => `<div class="mf-sec"><div class="mf-sec-title">${title}</div>${help ? `<div class="mf-help">${help}</div>` : ''}${inner}</div>`;
+    const none = t => `<div class="mf-none">${t}</div>`;
+    const line = (main, sub, amt, buttons) => `<div class="mf-line"><div class="mf-main"><b>${main}</b>${sub ? `<div class="mf-sub">${sub}</div>` : ''}</div><div class="mf-amt">${amt}</div><div class="mf-btns">${buttons}</div></div>`;
+
+    body.innerHTML = `
+      ${sec('💵 Project revenue', 'Counts in Finance revenue (when Done) and in client payments. <b>Remove amount</b> keeps the project. <b>Delete project</b> moves the whole project to the 🗑 Bin (restorable).',
+        rows.length ? rows.map(r => line(ie(mfTitle(r)), `${ie(r.editor || 'no editor')} · ${ie(r.client || 'no client')} · ${ie(r.status || 'Assigned')} · ${ie(MF_SRC[r.revenueSource] || 'typed by hand')}`, ie(mfUsd(r.revenue)),
+          `<button class="btn btn-secondary btn-sm" onclick="removeRevenue('${ie(r.id)}')">Remove amount</button>` +
+          (r.revenueSource !== 'auto' && crGet(r.client) ? ` <button class="btn btn-ghost btn-sm" onclick="autoRevenue('${ie(r.id)}')">Use client's rate</button>` : '') +
+          ` <button class="btn btn-ghost btn-sm mf-danger" onclick="deleteRow('${ie(r.id)}')">🗑 Delete project</button>`)).join('') : none('No project revenue this month.'))}
+      ${sec('৳ Taka revenue & profit override', '', (taka != null || over != null) ? [
+          taka != null ? line('Taka revenue', 'Entered on this Finance page', '৳' + Math.round(taka).toLocaleString(), `<button class="btn btn-secondary btn-sm" onclick="mfClearTaka()">Remove</button>`) : '',
+          over != null ? line('Profit override', 'Replaces the calculated profit', '৳' + Math.round(over).toLocaleString(), `<button class="btn btn-secondary btn-sm" onclick="mfClearOverride()">Remove</button>`) : ''].join('') : none('None this month.'))}
+      ${sec('🧾 Expenses', 'Removed expenses go to the Finance 🗑 Bin (kept 45 days).',
+        exps.length ? exps.map(e => line(ie(e.name || 'Expense'), ie((e.type || 'regular').replace(/^\w/, c => c.toUpperCase())), e.usd != null && e.usd !== '' ? ie(mfUsd(e.usd)) : '৳' + ie(Math.round((Number(e.taka) || 0) + (Number(e.bonus) || 0)).toLocaleString()),
+          `<button class="btn btn-secondary btn-sm" onclick="deleteExpense('${ie(e.id)}')">Remove</button>`)).join('') : none('No expenses this month.'))}
+      ${sec('📄 Invoices issued this month', 'Deleting an invoice also un-links its videos (their payment status stays as it is).',
+        invoices.length ? invoices.map(v => line(ie(v.number || 'Invoice'), `${ie(v.client || 'no client')} · ${ie(v.status || 'draft')}`, ie(invMoney(v.total, v.currency || 'USD')),
+          `<button class="btn btn-secondary btn-sm" onclick="mfDeleteInvoice('${ie(v.id)}')">Delete invoice</button>`)).join('') : none('No invoices issued this month.'))}
+      ${sec('✓ Marked as paid this month', 'If a video was marked paid by mistake, undo it here. It goes back to Unpaid.',
+        paid.length ? paid.map(({ b, r }) => line(ie(mfTitle(r)), `${ie(r.client || 'no client')} · paid ${ie(invDate(String(b.paid_at).slice(0, 10)))}`, ie(mfUsd(r.revenue)),
+          `<button class="btn btn-secondary btn-sm" onclick="mfUndoPaid('${ie(r.id)}')">Undo paid</button>`)).join('') : none('Nothing marked paid this month.'))}
+      <div class="mf-help" style="margin-top:6px">Pay mistakes (minutes, rates, extras, designer and scriptwriter entries) are fixed in the <b>Work Log</b>: clear a box or click ✕ on an entry. Removed projects and expenses can be restored from the 🗑 Bins.</div>`;
+  }
+  async function mfClearTaka() {
+    showConfirm('Remove taka revenue?', 'The taka revenue for this month will be removed.', 'Remove', async () => {
+      const pk = activePeriodKey(); pushUndo(); if (data.takaRevenue) delete data.takaRevenue[pk];
+      renderFinance(); await saveData(); showToast('Taka revenue removed');
+    }, true);
+  }
+  async function mfClearOverride() {
+    showConfirm('Remove profit override?', 'Profit will be calculated normally again.', 'Remove', async () => {
+      const pk = activePeriodKey(); pushUndo(); if (data.profitOverride) delete data.profitOverride[pk]; if (data.profitNote) delete data.profitNote[pk];
+      renderFinance(); await saveData(); showToast('Profit override removed');
+    }, true);
+  }
+  function mfDeleteInvoice(id) {
+    showConfirm('Delete this invoice?', 'The invoice will be deleted for good. Its videos keep their paid/unpaid status.', 'Delete', async () => {
+      const { error } = await db.from('invoices').delete().eq('id', id);
+      if (error) { showToast('Could not delete: ' + error.message); return; }
+      await db.from('project_billing').update({ invoice_id: null }).eq('invoice_id', id);
+      if (typeof INV !== 'undefined') { INV.loaded = false; INV.list = (INV.list || []).filter(x => x.id !== id); }
+      showToast('Invoice deleted'); mfFill();
+    }, true);
+  }
+  async function mfUndoPaid(projectId) {
+    const { error } = await db.from('project_billing').upsert({ project_id: projectId, paid: false, paid_at: null, invoice_id: null, updated_at: new Date().toISOString() }, { onConflict: 'project_id' });
+    if (error) { showToast('Could not undo: ' + error.message); return; }
+    if (typeof INV !== 'undefined' && INV.billing && INV.billing[projectId]) Object.assign(INV.billing[projectId], { paid: false, paid_at: null, invoice_id: null });
+    showToast('Back to unpaid'); mfFill();
+  }
+
 
   async function init() {
     try {
