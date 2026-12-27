@@ -311,6 +311,12 @@
   table.crm tbody tr { transition: background 0.15s var(--ease-out); }
   table.crm tbody tr:hover { background: rgba(181,83,30,0.03); }
   table.crm tbody tr:last-child td { border-bottom: none; }
+  /* The delete / add-row column stays pinned to the right edge, however wide the table gets */
+  table.crm thead th:last-child, table.crm tbody td:last-child:not([colspan]) { position: sticky; right: 0; z-index: 2; background: var(--surface); box-shadow: -8px 0 10px -10px rgba(60,40,20,0.35); }
+  table.crm tbody tr:hover td:last-child:not([colspan]) { background: #fdf8f3; }
+  table.crm tbody tr.shadow-row td:last-child, table.crm tbody tr.totals-row td:last-child { background: #fbf7f2; opacity: 1; }
+  .cell-free, .cell-text-line { overflow-wrap: anywhere; min-width: 130px; max-width: 260px; }
+  @media (max-width: 700px) { .act-txt { display: none; } table.crm tbody td:last-child:not([colspan]) { padding-left: 6px; padding-right: 6px; } }
   .cell {
     padding: 14px 16px;
     min-height: 48px;
@@ -4520,7 +4526,7 @@
     // text
     const disp = val ? escapeHtml(val).replace(/\n/g,'<br>') : `<span class="cell-empty">—</span>`;
     const click = editable ? `onclick="editTextCell(event,'${r.id}','${c.id}')"` : '';
-    return `<td><div class="cell" ${click} style="${editable?'':'cursor:default'}">${disp}</div></td>`;
+    return `<td><div class="cell cell-free" ${click} style="${editable?'':'cursor:default'}">${disp}</div></td>`;
   }
   function truncate(s, n=22) { s = String(s); return s.length > n ? s.slice(0,n) + '…' : s; }
   // Render one entry which may be: [label](url) markdown link, a bare URL, or plain text
@@ -4605,26 +4611,33 @@
     });
     return keys;
   }
+  function dupSame(a, b) {
+    const ka = dupKeys(a), kb = dupKeys(b), url = k => k.startsWith('u:');
+    if (ka.some(k => url(k) && kb.includes(k))) return true;
+    const names = ka.filter(k => !url(k) && kb.includes(k)); if (!names.length) return false;
+    return !(ka.some(url) && kb.some(url)) || names.some(k => k.length >= 14);   // both have links, and they differ: only a long name counts
+  }
   function dupScope(key, r) { return key.startsWith('n:') ? key + '|' + (r.period || '') : key; }
   function findDuplicates(row, raw) {
     const mine = new Set(dupKeys(raw).map(k => dupScope(k, row))); if (!mine.size) return [];
-    return (data.rows || []).filter(o => o.id !== row.id && o.rawFile && dupKeys(o.rawFile).some(k => mine.has(dupScope(k, o))));
+    return (data.rows || []).filter(o => o.id !== row.id && o.rawFile && dupKeys(o.rawFile).some(k => mine.has(dupScope(k, o))) && dupSame(raw, o.rawFile));
   }
   let _dupIds = new Set();
   function computeDupIds() {
     const seen = new Map();
     (data.rows || []).forEach(r => { if (!r.rawFile) return; new Set(dupKeys(r.rawFile).map(k => dupScope(k, r))).forEach(k => { if (!seen.has(k)) seen.set(k, []); seen.get(k).push(r.id); }); });
-    _dupIds = new Set(); seen.forEach(ids => { if (ids.length > 1) ids.forEach(id => _dupIds.add(id)); });
+    _dupIds = new Set(); const byId = new Map((data.rows || []).map(r => [r.id, r]));
+    seen.forEach(ids => { for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (dupSame(byId.get(ids[i]).rawFile, byId.get(ids[j]).rawFile)) { _dupIds.add(ids[i]); _dupIds.add(ids[j]); } });
   }
   const dupBadge = r => _dupIds.has(r.id) ? `<span class="dup-badge" title="Another row has the same project link or name. If it was added twice, delete one.">⚠ Added twice?</span>` : '';
 
   // ---- delete button / "ask the admin to delete" for editors ----
   function delCellInner(r, lockTitle) {
-    if (canDeleteRow(r)) return isEditor() ? `<span class="row-delete lbl" onclick="deleteRow('${r.id}')" title="Delete this row">🗑 Delete</span>` : `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span>`;
+    if (canDeleteRow(r)) return isEditor() ? `<span class="row-delete lbl" onclick="deleteRow('${r.id}')" title="Delete this row">🗑<span class="act-txt"> Delete</span></span>` : `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span>`;
     if (isEditor() && r.editor && r.editor === editorName()) {
       return r.deleteRequest
-        ? `<span class="del-req on" onclick="event.stopPropagation();cancelDeleteRequest('${r.id}')" title="You asked the admin to delete this row. Click to take it back.">🚩 Asked</span>`
-        : `<span class="del-req" onclick="event.stopPropagation();requestDelete('${r.id}')" title="Ask the admin to delete this row (for example if it was added twice)">🚩 Ask to delete</span>`;
+        ? `<span class="del-req on" onclick="event.stopPropagation();cancelDeleteRequest('${r.id}')" title="You asked the admin to delete this row. Click to take it back.">🚩<span class="act-txt"> Asked</span> ✓</span>`
+        : `<span class="del-req" onclick="event.stopPropagation();requestDelete('${r.id}')" title="Ask the admin to delete this row (for example if it was added twice)">🚩<span class="act-txt"> Ask to delete</span></span>`;
     }
     return lockTitle ? `<span style="opacity:0.25" title="${lockTitle}">🔒</span>` : '';
   }
