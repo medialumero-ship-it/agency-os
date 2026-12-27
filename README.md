@@ -16,7 +16,9 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 - Sign in on the **Admin** tab. Change the admin password any time in **⚙ Settings**.
 - **Add an editor:** ⚙ Settings → add them to a team or as an individual. A login box pops up with their starting password. Copy it and send it to them privately.
 - **Add a client:** ⚙ Settings → client accounts.
-- **Delete a row:** click the 🗑 at the end of the row. It goes to the **🗑 Bin** (top right) and can be restored for 45 days. You can delete any row. Editors can delete only rows they added themselves, and only before the video is sent to the client. Rows you add show no delete option to them.
+- **Delete a row:** click the 🗑 at the end of the row. It goes to the **🗑 Bin** (top right) and can be restored for 45 days. You can delete any row.
+- **Editors deleting rows:** every editor has **🗑 Delete** on rows they added themselves, until the video is sent to the client. On other rows of theirs (added by you, or already sent) they get **🚩 Ask to delete**. Their request appears at the top of your Editors board, where you choose **Delete row** or **Keep it**.
+- **Added twice?** If someone adds a project with the same Drive link (any month) or the same name (same month) as one already on the board, they get a warning before it's saved, and both rows show **⚠ Added twice?**. Editors are only compared with their own projects; you see duplicates across everyone.
 - **Reset someone's password:** ⚙ Settings → type a new one next to their name → Update. Passwords are stored scrambled, so the old one can't be shown.
 - After 10 wrong passwords in a row, that login is paused for 15 minutes.
 
@@ -35,6 +37,9 @@ Your agency's CRM: projects, editors, clients, leaderboard and finance in one pa
 **⚡ Create an invoice from recent work:** pick the client and **the last 7 days**, **14 days**, **month** or **all unpaid work**. The invoice is filled in with every unpaid video from that period, priced from the client's rate. Check it, then **Save**, **Download PDF** or **Email to client**. Marking that invoice paid marks its videos paid.
 
 **Invoices**
+- **📇 Saved client details:** company name, contact person, email, phone, address and tax ID are saved when you save an invoice, and fill in by themselves next time. Pick a client under **1. Bill to**, or add and edit details at the bottom of the Invoices page. Only you can see them.
+- **⚠ Possible duplicate:** you're warned if the invoice number is already used, if the same client already has an invoice with the same date and total, if a video is already on another invoice, or if a line is on the invoice twice. **Save** and **Email** ask you to confirm first.
+- **Your logo** is on every invoice automatically. To replace it everywhere, swap the files in `assets/`.
 - **＋ New invoice** builds one by hand. **＋ Add unpaid finished projects** adds that client's unpaid videos.
 - **⬇ Download PDF** saves it. **✉ Email to client** sends it once email sending is set up (see Technical notes). Until then it downloads the PDF and opens your own email app with the message written for you.
 
@@ -66,10 +71,8 @@ On the **Editors** board you can also click a project's revenue and press **Remo
 
 **Designers and scriptwriters**
 - **Add them:** ⚙ Settings → **＋ Add a team member**. Type the name and choose **🖼️ Designer** or **✍️ Scriptwriter** (or **🎬 Video editor** plus a team). A starting password pops up; send it privately. To change someone's job later, use **Team Logins** in Settings.
-- **Assign work:** open the **🎨 Design & Scripts** tab. Thumbnails can only go to designers and scripts only to scriptwriters. Add a title, how many, a deadline, the instructions (they see these) and, optionally, the client (only you see it).
-- **They sign in on the Editor tab** and only see **My Tasks**: their tasks and instructions, a **▶ Start** button, a box for the link to their files, and **Submit for review**. No board, goals, clients or money.
-- **Work you didn't assign:** they click **📤 Submit finished work** on My Tasks, write what they made, how many, and the link to their files. It arrives in 🎨 Design & Scripts marked **📤 sent in by them**, waiting for your approval. They can **Withdraw** it until you approve it.
-- **You review** in 🎨 Design & Scripts: **✓ Approve** or **↺ Needs changes**. Approved tasks go into the **Work Log** automatically and are paid at your per-thumbnail or per-script rates (set in the Work Log).
+- **They sign in on the Editor tab** and only see **My Work**. There they click **📤 Submit finished work**: what they made, how many, and the link to their files. No board, goals, clients or money. They can **Withdraw** it until you approve it.
+- **You approve** at the top of the **Work Log** tab. An orange number on the tab shows how many are waiting. **✓ Approve** adds the work to the pay at your per-thumbnail or per-script rate; **↺ Needs changes** sends it back.
 - You can still add extra thumbnail or script work by hand in the Work Log.
 
 **Month-end**

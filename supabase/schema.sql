@@ -32,6 +32,9 @@ create table if not exists projects (
   status text, deadline text, frameio jsonb, final_video jsonb, notes jsonb, rolled_from text,
   created_at text, created_by text, custom_fields jsonb, updated_at timestamptz default now()
 );
+-- an editor can ask the admin to delete one of their rows (e.g. added twice); the admin decides
+alter table projects add column if not exists delete_request text;
+alter table projects add column if not exists delete_request_at timestamptz;
 create table if not exists teams (
   id text primary key, name text, leader text, password text, members jsonb,
   sort_order int, updated_at timestamptz default now()
@@ -670,10 +673,24 @@ begin
   return true;
 end $$;
 
+-- Editors can't delete rows the admin added or videos already sent to the client (that would also hide
+-- a missed deadline from the Goals), so they ask the admin instead. p_reason null = take the request back.
+create or replace function crm_editor_request_delete(p_id text, p_reason text) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if crm_role() is distinct from 'editor' or crm_kind() <> 'editor' then raise exception 'Editors only'; end if;
+  if length(coalesce(p_reason, '')) > 200 then raise exception 'Please keep the reason short'; end if;
+  update projects set
+    delete_request = case when p_reason is null then null else coalesce(nullif(trim(p_reason), ''), 'Added by mistake') end,
+    delete_request_at = case when p_reason is null then null else now() end
+  where id = p_id and editor = crm_name();
+  return found;
+end $$;
+
 create or replace function crm_client_projects() returns setof jsonb
 language sql stable security definer set search_path = public as $$
   select (to_jsonb(p) - 'revenue' - 'revenue_gross' - 'revenue_source' - 'points' - 'point_calc' - 'minutes'
-          - 'editor' - 'created_by' - 'custom_fields' - 'final_video')
+          - 'editor' - 'created_by' - 'custom_fields' - 'final_video' - 'delete_request' - 'delete_request_at')
          || jsonb_build_object('custom_fields', crm_safe_custom(p.custom_fields),
               'final_video', case when p.status in ('Client Review','Need Revision','Done') then p.final_video end)
   from projects p where crm_role() = 'client' and p.client = crm_name() $$;
@@ -709,7 +726,7 @@ grant execute on function crm_role(), crm_name(), crm_whoami(), crm_login(text,t
   crm_set_admin_password(text), crm_public_settings(), crm_rename_login(text,text,text), crm_set_client_rate(text,text,numeric),
   crm_editor_projects(), crm_editor_save(jsonb), crm_editor_delete(text), crm_client_projects(), crm_client_save(jsonb),
   crm_goal_stats(text), crm_kind(), crm_my_tasks(), crm_task_update(text,text,text,text),
-  crm_task_submit_new(text,numeric,text,text), crm_task_withdraw(text) to authenticated;
+  crm_task_submit_new(text,numeric,text,text), crm_task_withdraw(text), crm_editor_request_delete(text,text) to authenticated;
 
 -- Own login: an editor/client can see their own account name and change their own password
 do $$

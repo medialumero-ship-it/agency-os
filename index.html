@@ -7,7 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <script>if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location; } catch (e) {} }</script>
 <title>Agency OS — CRM</title>
-<!-- Replace with your favicon: <link rel="icon" type="image/png" href="your-favicon.png"> -->
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -656,8 +657,10 @@
   .total-points { color: var(--amber); font-size: 15px; }
   .add-row-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; color: var(--text-muted); cursor: pointer; font-size: 13px; font-weight: 600; border-top: 1px solid rgba(120,92,66,0.23); transition: all 0.15s; }
   .add-row-bar:hover { color: var(--green); background: rgba(181,83,30,0.03); }
-  .row-delete { opacity: 0.45; cursor: pointer; color: var(--text-muted); font-size: 16px; padding: 4px 8px; transition: all 0.15s; }
-  tr:hover .row-delete { opacity: 0.6; }
+  .row-delete { opacity: 0.8; cursor: pointer; color: var(--text-muted); font-size: 16px; padding: 4px 8px; transition: all 0.15s; }
+  tr:hover .row-delete { opacity: 1; }
+  .row-delete.lbl { display: inline-block; font-size: 12.5px; font-weight: 700; color: var(--red); border: 1px solid #e8b4a8; border-radius: 999px; padding: 3px 10px; opacity: 1; white-space: nowrap; }
+  .row-delete.lbl:hover { background: #fce9e6; }
   .row-delete:hover { opacity: 1 !important; color: var(--red); }
   .dropdown-menu { position: fixed; background: var(--surface-2); border: 1px solid var(--border-bright); border-radius: 12px; padding: 6px; min-width: 200px; box-shadow: var(--shadow-lg); z-index: 500; max-height: 320px; overflow-y: auto; }
   .dropdown-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: background 0.12s; }
@@ -1086,6 +1089,9 @@
   body { font-size: 14px; background: var(--bg); }
   .brand-mark { width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(140deg, #c9652a, #9c4518); color: #fff;
     display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 24px; box-shadow: 0 6px 16px rgba(156,69,24,0.25); }
+  .login-logo { height: 70px; width: auto; display: block; margin: 0 auto 14px; }
+  .header-logo { height: 30px; width: auto; display: block; }
+  .header-app { font-size: 13px; font-weight: 700; color: var(--text-muted); border-left: 1px solid var(--border-bright); padding-left: 10px; letter-spacing: 0; }
   .brand-mark.sm { width: 32px; height: 32px; border-radius: 9px; font-size: 16px; box-shadow: none; }
   .header { box-shadow: var(--shadow-sm); }
   .login-card { box-shadow: var(--shadow-lg); }
@@ -1154,6 +1160,15 @@
   .inv-paper { background:#fff; border:1px solid var(--border); border-top:5px solid var(--accent); border-radius:6px; padding:34px 36px; box-shadow:var(--shadow-md); color:#2a1f18; font-size:13px; line-height:1.55; }
   .ip-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:26px; gap:16px; }
   .ip-logo { max-height:52px; max-width:180px; }
+  .inv-saved-note { font-size: 12.5px; color: var(--text-muted); margin-top: -4px; }
+  .inv-saved-note a { color: var(--accent); font-weight: 700; }
+  .inv-dup { background: #fff1c9; border: 1px solid #f0d58a; color: #6b4700; border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 14px; font-size: 13.5px; }
+  .inv-dup ul { margin: 4px 0 0 18px; padding: 0; }
+  .inv-clients-list .inv-cl-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 2px; border-top: 1px solid var(--border); }
+  .inv-cl-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; background: var(--surface-2); border-radius: var(--radius-md); padding: 12px 14px 0; margin: 6px 0 10px; }
+  .inv-cl-edit .inv-full { grid-column: 1 / -1; }
+  .inv-cl-edit .btn { margin-bottom: 12px; }
+  @media (max-width: 600px) { .inv-cl-edit { grid-template-columns: 1fr; } }
   .ip-biz { font-weight:800; font-size:18px; }
   .ip-title { text-align:right; } .ip-title div { font-size:26px; font-weight:800; color:var(--accent); letter-spacing:1px; } .ip-title span { color:#8c7d71; }
   .ip-parties { display:grid; grid-template-columns:1fr 1fr auto; gap:18px; margin-bottom:22px; }
@@ -1245,7 +1260,18 @@
   .mf-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .mf-danger { color: var(--red) !important; }
   @media (max-width: 700px) { .mf-line { grid-template-columns: 1fr auto; } .mf-btns { grid-column: 1 / -1; justify-content: flex-start; } }
+  #confirmModal { z-index: 3000; }   /* questions always open on top of other pop-ups */
   .tk-section { margin-bottom: 16px; }
+  .dup-badge { display: inline-block; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: #8a5a00; background: #fff1c9; border: 1px solid #f0d58a; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+  .del-req { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 3px 6px; white-space: nowrap; } .del-req:hover { color: var(--red); }
+  .del-req.on { opacity: 1; font-size: 12px; font-weight: 700; color: var(--red); background: #fce9e6; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+  .delreq-box { background: #fff7f4; border: 2px solid #e8b4a8; border-radius: var(--radius-lg); padding: 12px 16px; margin-bottom: 14px; }
+  .delreq-title { font-weight: 800; color: var(--red); margin-bottom: 4px; }
+  .delreq-line { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #f1d4cc; }
+  .delreq-line:first-of-type { border-top: 0; }
+  .nav-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 800; }
+  .nav-tab.active .nav-badge { background: #fff; color: var(--accent); }
+  .wl-approve { border: 2px solid var(--accent-soft); }
   .mt-new { background: var(--surface); border: 2px solid var(--accent-soft); border-radius: var(--radius-lg); padding: 14px 18px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
   .mt-new summary { cursor: pointer; font-weight: 800; font-size: 16px; color: var(--text); }
   .mt-new-form { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 0 12px; margin-top: 12px; }
@@ -1254,7 +1280,7 @@
   .mt-list-title { font-weight: 800; color: var(--text-dim); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin: 4px 2px 10px; }
   .tk-self { font-size: 11.5px; background: #e8f0fb; color: #24619c; border-radius: 999px; padding: 2px 8px; font-weight: 700; white-space: nowrap; }
   @media (max-width: 600px) { .mt-new-form { grid-template-columns: 1fr; } }
-  #tasksContent a, #myworkContent a { color: var(--accent); font-weight: 600; }
+  #worklogContent .wl-approve a, #myworkContent a { color: var(--accent); font-weight: 600; }
   .tk-head { display:flex; gap:12px; align-items:center; margin-bottom:12px; }
   .tk-form { display:grid; grid-template-columns: minmax(0,1fr) 150px 170px; gap: 0 12px; align-items:end; background: var(--surface-2); border-radius: var(--radius-md); padding: 12px 14px 0; margin-bottom: 14px; }
   .tk-form .tk-wide { grid-column: span 1; } .tk-form .tk-full { grid-column: 1 / -1; }
@@ -1336,7 +1362,7 @@
 
 <div id="loginScreen" class="login-screen" style="display:none">
   <div class="login-card">
-    <div class="login-brand" style="text-align:center"><div class="brand-mark" style="margin:0 auto 12px">A</div><div style="font-size:26px;font-weight:800;letter-spacing:-0.5px;color:var(--text)">Agency OS</div><div style="font-size:14px;color:var(--text-dim);margin-top:6px">Welcome! Choose who you are, then sign in.</div></div>
+    <div class="login-brand" style="text-align:center"><img src="assets/logo.png" alt="ahp" class="login-logo"><div style="font-size:14px;color:var(--text-dim);margin-top:6px">Welcome to Agency OS! Choose who you are, then sign in.</div></div>
     <div class="role-tabs">
       <div class="role-tab active" data-role="client" onclick="switchRole('client')">Client</div>
       <div class="role-tab" data-role="editor" onclick="switchRole('editor')">Editor</div>
@@ -1364,7 +1390,7 @@
 
 <div id="mainApp" class="container" style="display:none">
   <div class="header">
-    <div class="logo" style="font-size:18px;font-weight:800;color:var(--text);letter-spacing:-0.3px"><span class="brand-mark sm">A</span>Agency OS</div>
+    <div class="logo" style="font-size:18px;font-weight:800;color:var(--text);letter-spacing:-0.3px"><img src="assets/logo.png" alt="ahp" class="header-logo"><span class="header-app">Agency OS</span></div>
     <div class="header-right">
       <span id="userBadge" class="user-badge"></span>
       <button class="btn btn-secondary" onclick="openRecycleBin()" id="recycleBinBtn">🗑 Bin</button>
@@ -1374,11 +1400,10 @@
   </div>
   <div class="nav-tabs" id="navTabs">
     <div class="nav-tab active" data-page="crm" onclick="switchPage('crm')">Editors</div>
-    <div class="nav-tab" data-page="tasks" onclick="switchPage('tasks')" id="tasksTab" style="display:none">🎨 Design & Scripts</div>
     <div class="nav-tab" data-page="clients" onclick="switchPage('clients')" id="clientsTab" style="display:none">Clients</div>
     <div class="nav-tab" data-page="leaderboard" onclick="switchPage('leaderboard')">Leaderboard</div>
     <div class="nav-tab" data-page="goals" onclick="switchPage('goals')" id="goalsTab" style="display:none">🏆 Goals</div>
-    <div class="nav-tab" data-page="mywork" onclick="switchPage('mywork')" id="myworkTab" style="display:none">My Tasks</div>
+    <div class="nav-tab" data-page="mywork" onclick="switchPage('mywork')" id="myworkTab" style="display:none">My Work</div>
     <div class="nav-tab" data-page="finance" onclick="switchPage('finance')" id="financeTab">Finance</div>
     <div class="nav-tab" data-page="leads" onclick="switchPage('leads')" id="leadsTab" style="display:none">Leads</div>
     <div class="nav-tab" data-page="invoices" onclick="switchPage('invoices')" id="invoicesTab" style="display:none">Invoices</div>
@@ -1389,6 +1414,7 @@
     <div class="section-header">
       <div><div class="section-title">Editor CRM</div><div class="section-sub" id="crmPeriodLabel"></div></div>
     </div>
+    <div id="delReqBanner" style="display:none"></div>
     <div class="toolbar">
       <div class="toolbar-group" style="align-items:center;gap:4px">
         <span class="toolbar-label">Period</span>
@@ -1460,15 +1486,9 @@
     <div id="financeContent"></div>
   </div>
 
-  <div class="page" id="page-tasks">
-    <div class="section-header">
-      <div><div class="section-title">Design & Scripts</div><div class="section-sub">Assign thumbnails and scripts, then approve what comes back</div></div>
-    </div>
-    <div id="tasksContent"></div>
-  </div>
   <div class="page" id="page-mywork">
     <div class="section-header">
-      <div><div class="section-title">My Tasks</div><div class="section-sub">Submit your finished work here: open a task from the admin, or use 📤 Submit finished work for anything else.</div></div>
+      <div><div class="section-title">My Work</div><div class="section-sub">Send your finished thumbnails or scripts to the admin. You get paid for them once they're approved.</div></div>
     </div>
     <div id="myworkContent"></div>
   </div>
@@ -1744,7 +1764,8 @@
     revenue:'revenue', revenue_gross:'revenueGross', revenue_source:'revenueSource',
     points:'points', point_calc:'pointCalc', status:'status', deadline:'deadline',
     frameio:'frameio', final_video:'finalVideo', notes:'notes', rolled_from:'rolledFrom',
-    created_at:'createdAt', created_by:'createdBy', minutes:'minutes', minutes_locked:'minutesLocked', can_delete:'canDelete'
+    created_at:'createdAt', created_by:'createdBy', minutes:'minutes', minutes_locked:'minutesLocked', can_delete:'canDelete',
+    delete_request:'deleteRequest', delete_request_at:'deleteRequestAt'
   };
   const EXPENSE_FIELDS = {
     id:'id', period:'period', name:'name', usd:'usd', taka:'taka', bonus:'bonus', notes:'notes',
@@ -2681,7 +2702,7 @@
       const active = myRows.filter(r => r.status && r.status !== 'Done');
       const done = myRows.filter(r => r.status === 'Done');
       const urgent = active.filter(r => r.deadline).sort((a,b) => a.deadline.localeCompare(b.deadline));
-      const urgentName = urgent.length ? (urgent[0].rawFile || 'a project') : null;
+      const urgentName = urgent.length ? mfTitle(urgent[0]) : null;
       const urgentDl = urgent.length ? urgent[0].deadline : null;
       const daysLeft = urgentDl ? Math.ceil((new Date(urgentDl+'T23:59:59') - new Date())/(1000*60*60*24)) : null;
 
@@ -2905,7 +2926,6 @@
       const invTab = document.getElementById('invoicesTab'); if (invTab) invTab.style.display = showFull ? 'flex' : 'none';
       const wlTab = document.getElementById('worklogTab'); if (wlTab) wlTab.style.display = showFull ? 'flex' : 'none';
       const glTab = document.getElementById('goalsTab'); if (glTab) glTab.style.display = showFull ? 'flex' : 'none';
-      const tkTab = document.getElementById('tasksTab'); if (tkTab) tkTab.style.display = showFull ? 'flex' : 'none';
 
       document.getElementById('addColBtn').style.display = showFull ? 'inline-block' : 'none';
       if (arb) arb.style.display = 'none';
@@ -2959,7 +2979,7 @@
     let startPage = 'crm';
     try { startPage = localStorage.getItem('agency_os_page') || 'crm'; } catch(e) {}
     const allowed = {
-      admin: ['crm','tasks','clients','leaderboard','goals','finance','leads','invoices','worklog'],
+      admin: ['crm','clients','leaderboard','goals','finance','leads','invoices','worklog'],
       editor: ['crm','leaderboard','goals'],
       client: ['crm']
     };
@@ -2977,7 +2997,6 @@
   function switchPage(page) {
     if (isMaker() && page !== 'mywork') page = 'mywork';            // designers & scriptwriters only have My Work
     if (page === 'mywork' && !isMaker()) return;
-    if (page === 'tasks' && !(isAdmin() && !foodOnlyMode() && !leadsOnlyMode())) return;
     if (page === 'finance' && !isAdmin()) return;
     if (page === 'finance' && leadsOnlyMode()) return;
     if (page === 'clients' && !isAdmin()) return;
@@ -2991,7 +3010,6 @@
     if (page === 'invoices' && typeof INV !== 'undefined') INV.mounted = false;
     if (page === 'goals' && typeof GL !== 'undefined') GL.lastFetch = 0;
     if (page === 'mywork' && typeof MW !== 'undefined') MW.loaded = false;
-    if (page === 'tasks' && typeof TK !== 'undefined') TK.loaded = false;
     try { localStorage.setItem('agency_os_page', page); } catch(e) {}
     document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
     document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
@@ -3113,7 +3131,7 @@
     if (currentPage === 'worklog') renderWorkLog();
     if (currentPage === 'goals') renderGoals();
     if (currentPage === 'mywork') renderMyWork();
-    if (currentPage === 'tasks') renderTasks();
+    if (isAdmin() && !foodOnlyMode() && !leadsOnlyMode()) tkBadge();
     populateEditorFilter();
   }
 
@@ -3206,6 +3224,7 @@
     return rows;
   }
   function renderCRM() {
+    computeDupIds(); renderDelRequests();
     const flat = document.getElementById('crmFlatWrap');
     const grouped = document.getElementById('crmGroupedWrap');
     if (isAdmin()) {
@@ -4173,7 +4192,7 @@
     document.getElementById('crmHead').innerHTML =
       '<th style="width:36px">#</th>' +
       cols.map(c => `<th>${escapeHtml(c.label)}${(!c.locked && isAdmin()) ? `<span class="col-menu" onclick="deleteColumn('${c.id}')" title="Delete column">✕</span>` : ''}</th>`).join('') +
-      (isAdmin() ? '<th style="width:40px"></th>' : '');
+      '<th style="width:40px"></th>';
     const rows = getRows();
     const body = document.getElementById('crmBody');
     if (rows.length === 0) {
@@ -4188,7 +4207,7 @@
     body.innerHTML = rows.map((r, idx) => {
       const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
       const cells = cols.map(c => renderCell(r, c)).join('');
-      const del = canDeleteRow(r) ? `<td style="text-align:center"><span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span></td>` : '<td></td>';
+      const del = `<td style="text-align:center;white-space:nowrap">${delCellInner(r, '')}</td>`;
       return `<tr data-row="${r.id}">${num}${cells}${del}</tr>`;
     }).join('');
     // Totals row (editor only here, admin uses grouped view)
@@ -4204,7 +4223,7 @@
         if (c.id === cols[0].id) return `<td><div class="cell" style="color:var(--text-muted);font-size:12px">${statusLabel}</div></td>`;
         return `<td><div class="cell"></div></td>`;
       }).join('');
-      body.innerHTML += `<tr class="totals-row">${tc}</tr>`;
+      body.innerHTML += `<tr class="totals-row"><td></td>${tc}<td></td></tr>`;
     }
   }
 
@@ -4275,7 +4294,7 @@
           const num = `<td><div class="cell row-num">${idx + 1}</div></td>`;
           const cells = cols.map(c => renderCell(r, c)).join('');
           const copyBtn = `<span class="row-action" onclick="event.stopPropagation();copyRow('${r.id}')" title="Copy row" style="cursor:pointer;opacity:0.4;margin-right:6px;font-size:13px">📋</span>`;
-          const delBtn = canDeleteRow(r) ? `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span>` : `<span style="opacity:0.25" title="Only the admin can delete this row">🔒</span>`;
+          const delBtn = delCellInner(r, 'Only the admin can delete this row');
           html += `<tr data-row="${r.id}">${num}${cells}<td style="text-align:center;white-space:nowrap">${copyBtn}${delBtn}</td></tr>`;
         });
       }
@@ -4484,7 +4503,7 @@
       const entries = parseLinks(val);
       let disp;
       if (entries.length) {
-        disp = '<div class="links-stack">' + entries.map(l => renderLinkEntry(l)).join('') + '</div>';
+        disp = '<div class="links-stack">' + entries.map(l => renderLinkEntry(l)).join('') + (c.id === 'rawFile' ? dupBadge(r) : '') + '</div>';
       } else {
         disp = `<span class="cell-empty">${c.id === 'rawFile' ? 'Add project' : 'Add link or text'}</span>`;
       }
@@ -4574,6 +4593,72 @@
   // Named Links popup for Raw Footage
   let nlState = { rowId: null, colId: null, entries: [] };
 
+  // ---- "Added twice?" check: same Drive link (any month) or same project name (same month) ----
+  function dupKeys(raw) {
+    const keys = [];
+    parseLinks(raw || '').forEach(l => {
+      const e = parseNamedLink(l); if (!e) return;
+      const u = String(e.url || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+      if (u.length > 10) keys.push('u:' + u);
+      const n = String(e.name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      if (n.length >= 3) keys.push('n:' + n);
+    });
+    return keys;
+  }
+  function dupScope(key, r) { return key.startsWith('n:') ? key + '|' + (r.period || '') : key; }
+  function findDuplicates(row, raw) {
+    const mine = new Set(dupKeys(raw).map(k => dupScope(k, row))); if (!mine.size) return [];
+    return (data.rows || []).filter(o => o.id !== row.id && o.rawFile && dupKeys(o.rawFile).some(k => mine.has(dupScope(k, o))));
+  }
+  let _dupIds = new Set();
+  function computeDupIds() {
+    const seen = new Map();
+    (data.rows || []).forEach(r => { if (!r.rawFile) return; new Set(dupKeys(r.rawFile).map(k => dupScope(k, r))).forEach(k => { if (!seen.has(k)) seen.set(k, []); seen.get(k).push(r.id); }); });
+    _dupIds = new Set(); seen.forEach(ids => { if (ids.length > 1) ids.forEach(id => _dupIds.add(id)); });
+  }
+  const dupBadge = r => _dupIds.has(r.id) ? `<span class="dup-badge" title="Another row has the same project link or name. If it was added twice, delete one.">⚠ Added twice?</span>` : '';
+
+  // ---- delete button / "ask the admin to delete" for editors ----
+  function delCellInner(r, lockTitle) {
+    if (canDeleteRow(r)) return isEditor() ? `<span class="row-delete lbl" onclick="deleteRow('${r.id}')" title="Delete this row">🗑 Delete</span>` : `<span class="row-delete" onclick="deleteRow('${r.id}')" title="Delete row">🗑</span>`;
+    if (isEditor() && r.editor && r.editor === editorName()) {
+      return r.deleteRequest
+        ? `<span class="del-req on" onclick="event.stopPropagation();cancelDeleteRequest('${r.id}')" title="You asked the admin to delete this row. Click to take it back.">🚩 Asked</span>`
+        : `<span class="del-req" onclick="event.stopPropagation();requestDelete('${r.id}')" title="Ask the admin to delete this row (for example if it was added twice)">🚩 Ask to delete</span>`;
+    }
+    return lockTitle ? `<span style="opacity:0.25" title="${lockTitle}">🔒</span>` : '';
+  }
+  function requestDelete(id) {
+    const r = data.rows.find(x => x.id === id); if (!r) return;
+    showPrompt('Ask the admin to delete this row', 'Only the admin can delete this row. Tell them why:', 'Added twice', async (reason) => {
+      if (reason == null) return;
+      const { data: ok, error } = await db.rpc('crm_editor_request_delete', { p_id: id, p_reason: String(reason).trim() || 'Added by mistake' });
+      if (error || !ok) { showToast(error ? error.message : 'Could not send the request'); return; }
+      r.deleteRequest = String(reason).trim() || 'Added by mistake'; if (_lastSaved) { const o = (_lastSaved.rows || []).find(x => x.id === id); if (o) o.deleteRequest = r.deleteRequest; }
+      renderCRM(); showToast('Sent ✓ The admin will see your request');
+    });
+  }
+  async function cancelDeleteRequest(id) {
+    const r = data.rows.find(x => x.id === id); if (!r) return;
+    const { data: ok, error } = await db.rpc('crm_editor_request_delete', { p_id: id, p_reason: null });
+    if (error || !ok) { showToast(error ? error.message : 'Could not take it back'); return; }
+    r.deleteRequest = null; if (_lastSaved) { const o = (_lastSaved.rows || []).find(x => x.id === id); if (o) o.deleteRequest = null; }
+    renderCRM(); showToast('Request taken back');
+  }
+  function renderDelRequests() {
+    const el = document.getElementById('delReqBanner'); if (!el) return;
+    const list = isAdmin() ? (data.rows || []).filter(r => r.deleteRequest) : [];
+    if (!list.length) { el.innerHTML = ''; el.style.display = 'none'; return; }
+    el.style.display = '';
+    el.innerHTML = `<div class="delreq-box"><div class="delreq-title">🚩 ${list.length} delete request${list.length === 1 ? '' : 's'} from your editors</div>
+      ${list.map(r => `<div class="delreq-line"><div><b>${ie(mfTitle(r))}</b> <span class="wl-muted">· ${ie(r.editor || '')} · ${ie(periodKeyToLabel(r.period || currentPeriodKey()))}</span><div class="mf-sub">“${ie(r.deleteRequest)}”${_dupIds.has(r.id) ? ' · <b>⚠ another row has the same project</b>' : ''}</div></div>
+        <div class="mf-btns"><button class="btn btn-primary btn-sm" onclick="deleteRow('${ie(r.id)}')">🗑 Delete row</button> <button class="btn btn-ghost btn-sm" onclick="keepRow('${ie(r.id)}')">Keep it</button></div></div>`).join('')}</div>`;
+  }
+  async function keepRow(id) {
+    const r = data.rows.find(x => x.id === id); if (!r) return;
+    pushUndo(); r.deleteRequest = null; r.deleteRequestAt = null; renderCRM(); await saveData(); showToast('Kept. The request is cleared');
+  }
+
   function parseNamedLink(line) {
     line = String(line).trim();
     if (!line) return null;
@@ -4645,23 +4730,32 @@
     nlRenderEntries();
   }
 
-  async function nlSave() {
+  async function nlSave(confirmed) {
     const r = data.rows.find(x => x.id === nlState.rowId); if (!r) return;
-    // Capture anything currently typed in the input row before saving
+    // include anything still typed in the input row
     const pendingName = (document.getElementById('nlName').value || '').trim();
     const pendingUrl = (document.getElementById('nlUrl').value || '').trim();
-    if (pendingName || pendingUrl) {
-      nlState.entries.push({ name: pendingName, url: pendingUrl });
-    }
-    pushUndo();
+    const entries = nlState.entries.concat(pendingName || pendingUrl ? [{ name: pendingName, url: pendingUrl }] : []);
     // Convert entries to markdown format: [name](url) or bare text
-    r[nlState.colId] = nlState.entries.map(e => {
+    const value = entries.map(e => {
       const name = (e.name || '').trim();
       const url = (e.url || '').trim();
       if (url && name) return `[${name}](${url})`;
       if (url) return url;
       return name;
     }).filter(Boolean).join('\n');
+    if (!confirmed && nlState.colId === 'rawFile' && value) {
+      const before = new Set(dupKeys(r.rawFile || ''));
+      const added = dupKeys(value).filter(k => !before.has(k));
+      const dups = added.length ? findDuplicates(r, value) : [];
+      if (dups.length) {
+        const names = dups.slice(0, 3).map(o => `“${mfTitle(o)}”${o.editor ? ' (' + o.editor + ')' : ''}, ${periodKeyToLabel(o.period || currentPeriodKey())}`).join('; ');
+        showConfirm('⚠ This looks like it was added already', `The same project is already on the board: ${names}${dups.length > 3 ? ` and ${dups.length - 3} more` : ''}. Add it again anyway?`, 'Add anyway', () => nlSave(true));
+        return;
+      }
+    }
+    pushUndo();
+    r[nlState.colId] = value;
     document.getElementById('namedLinksModal').classList.remove('show');
     renderCRM();
     if (currentPage === 'clients') renderClientsCRM();
@@ -5538,6 +5632,7 @@
   ];
 
   function renderClientsCRM() {
+    computeDupIds();
     CR.names = [];
     const container = document.getElementById('clientsContent');
     if (!container) return;
@@ -7529,7 +7624,7 @@
     html += `<div class="team-section"><h4>Admin Password</h4><div class="password-row"><div class="pwd-field"><input type="password" id="adminPassInput" value="" placeholder="New admin password" autocomplete="new-password"><button type="button" class="pwd-toggle" onclick="togglePwd('adminPassInput',this)">👁</button></div><button onclick="changeAdminPass()">Update</button></div></div>`;
 
     html += `<div class="team-section add-member"><h4 style="margin-bottom:6px">＋ Add a team member</h4>
-      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Choose their job. <b>Video editors</b> get the project board, leaderboard and goals. <b>Designers</b> and <b>scriptwriters</b> only get <b>My Tasks</b>, where they see the tasks you assign in 🎨 Design & Scripts. Nobody but you ever sees clients' prices or finance.</div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Choose their job. <b>Video editors</b> get the project board, leaderboard and goals. <b>Designers</b> and <b>scriptwriters</b> only get <b>My Work</b>, where they send you their finished work. You approve it in the Work Log. Nobody but you ever sees clients' prices or finance.</div>
       <div class="login-add">
         <input id="newMemberName" placeholder="Their name" maxlength="60">
         <select id="newMemberKind" onchange="document.getElementById('newMemberTeam').style.display = this.value === 'editor' ? '' : 'none'">
@@ -8081,6 +8176,21 @@
     INV.profile = Object.assign({ business:{ name:'', email:'', phone:'', address:'', logo:'' }, payment:'', notes:'Thank you for your business!', currency:'USD', taxPct:0, dueDays:14, clients:{} }, (p.data && p.data.invoice_profile) || {});
     INV.loaded = true; return true;
   }
+  let APP_LOGO = '';
+  function loadAppLogo() {
+    if (APP_LOGO) return Promise.resolve(APP_LOGO);
+    return new Promise(ok => {
+      const img = new Image();
+      img.onload = () => { try {
+        const sc = Math.min(1, 480 / img.width, 220 / img.height), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * sc); cv.height = Math.round(img.height * sc);
+        const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        APP_LOGO = cv.toDataURL('image/jpeg', 0.92);
+      } catch (e) {} ok(APP_LOGO); };
+      img.onerror = () => ok('');
+      img.src = 'assets/logo.png';
+    });
+  }
   async function invSaveProfile() {
     const { error } = await db.from('settings').update({ invoice_profile: INV.profile, updated_at: new Date().toISOString() }).eq('id', 'main');
     if (error) showToast('Could not save your details: ' + error.message);
@@ -8137,7 +8247,7 @@
     const el = document.getElementById('invoicesContent');
     el.innerHTML = '<div class="inv-empty">Loading invoices…</div>';
     if (!INV.loaded && !(await invLoad())) { INV.mounted = false; return; }
-    await Promise.all([invLoadBilling(), crLoad()]);
+    await Promise.all([invLoadBilling(), crLoad(), loadAppLogo()]);
     INV.cur ? invRenderEditor() : invRenderList();
   }
 
@@ -8151,11 +8261,16 @@
     const { data: b, error } = await db.from('project_billing').select('*');
     if (!error) { INV.billing = {}; (b || []).forEach(x => INV.billing[x.project_id] = x); }
   }
+  // Clean project name for clients: never a raw Drive link
+  function invTitle(r) {
+    const names = parseLinks(r.rawFile || '').map(l => parseNamedLink(l)).filter(e => e && e.name && !/^https?:\/\//i.test(e.name)).map(e => e.name.trim());
+    return names.join(', ').slice(0, 200) || 'Video edit';
+  }
   function invLinesFor(rows) {
     return rows.map(r => {
       const cr = crGet(r.client), min = rowMin(r);
-      if (r.revenueSource === 'auto' && cr && cr.mode === 'minute') return { desc: `${r.rawFile || 'Video edit'} (${min} min)`, qty: min, rate: cr.rate, projectId: r.id };
-      return { desc: r.rawFile || 'Video edit', qty: 1, rate: r.revenue || '', projectId: r.id };
+      if (r.revenueSource === 'auto' && cr && cr.mode === 'minute') return { desc: `${invTitle(r)} (${min} min)`, qty: min, rate: cr.rate, projectId: r.id };
+      return { desc: invTitle(r), qty: 1, rate: r.revenue || '', projectId: r.id };
     });
   }
   function invPaymentGroups() {
@@ -8186,7 +8301,7 @@
           ${g.open ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn btn-secondary btn-sm" onclick="invMarkClientPaid(${gi})">✓ Mark all unpaid as paid (${ie(invUsd(g.unpaid))})</button></div>` : ''}
           <div class="table-scroll"><table class="wl-table"><thead><tr><th>Month</th><th>Project</th><th>Editor</th><th class="num">Amount</th><th>Payment</th><th></th></tr></thead><tbody>
           ${g.items.map(r => { const b = INV.billing[r.id], paid = invIsPaid(r.id); return `<tr>
-            <td>${ie(periodKeyToLabel(r.period || cur).replace(/ \d{4}$/, ''))}</td><td>${ie(r.rawFile || 'Untitled project')}</td><td>${ie(r.editor || '—')}</td>
+            <td>${ie(periodKeyToLabel(r.period || cur).replace(/ \d{4}$/, ''))}</td><td>${ie(mfTitle(r))}</td><td>${ie(r.editor || '—')}</td>
             <td class="num"><b>${invNum(r.revenue) ? ie(invUsd(r.revenue)) : '<span class="wl-muted" title="Set this client\'s rate on the Clients page, or the minutes on the Editors board">no amount</span>'}</b>${r.revenueSource === 'auto' ? `<div class="wl-muted" style="font-size:11.5px">${crGet(r.client) && crGet(r.client).mode === 'minute' ? ie(rowMin(r) + ' min × $' + crGet(r.client).rate) : 'flat rate'}</div>` : ''}</td>
             <td>${paid ? `<span class="status-pill status-done">Paid${b.paid_at ? ' ' + ie(invDate(String(b.paid_at).slice(0, 10))) : ''}</span>` : '<span class="status-pill status-revision">Unpaid</span>'}</td>
             <td class="num"><button class="btn ${paid ? 'btn-ghost' : 'btn-secondary'} btn-sm" onclick="invSetPaid('${ie(r.id)}', ${!paid})">${paid ? 'Undo' : '✓ Paid'}</button></td></tr>`; }).join('')}
@@ -8222,8 +8337,8 @@
       .filter(r => { if (!since) return true; const b = INV.billing[r.id]; const t = b && b.billable_at ? Date.parse(b.billable_at) : NaN; return isNaN(t) ? true : t >= since; });
     if (!rows.length) { showToast(`No unpaid work for ${name} in that period`); return; }
     invNew();
-    const v = INV.cur.v, saved = (INV.profile.clients || {})[name] || {};
-    v.billTo = { name, email: saved.email || '', address: saved.address || '' };
+    const v = INV.cur.v, saved = invSavedFor(name) || {};
+    v.billTo = Object.assign({ name:'', contact:'', email:'', phone:'', address:'', taxId:'' }, { name }, ...INV_BILL_FIELDS.map(f => ({ [f]: saved[f] || '' })));
     v.currency = 'USD';
     v.items = invLinesFor(rows);
     if (days) v.notes = (v.notes ? v.notes + '\n' : '') + `Work delivered ${invDate(new Date(since).toISOString().slice(0,10))} – ${invDate(new Date().toISOString().slice(0,10))}.`;
@@ -8272,7 +8387,47 @@
           <div><span class="status-pill ${s.cls}">${s.label}</span></div>
         </div>`; }).join('') + `</div>`;
     }
+    html += invClientsHtml();
     el.innerHTML = html;
+  }
+
+  // ---- saved client details: add, edit or forget them without making an invoice ----
+  function invClientsHtml() {
+    const names = invSavedNames(); INV.clNames = names;
+    const form = (b, i) => `<div class="inv-cl-edit" id="invClForm">
+        <label class="inv-field"><span>Client / company name</span><input id="invCl_name" maxlength="120" list="invClAll" value="${ie(b.name || '')}"></label>
+        <label class="inv-field"><span>Contact person</span><input id="invCl_contact" maxlength="120" value="${ie(b.contact || '')}"></label>
+        <label class="inv-field"><span>Email</span><input id="invCl_email" type="email" maxlength="200" value="${ie(b.email || '')}"></label>
+        <label class="inv-field"><span>Phone</span><input id="invCl_phone" maxlength="60" value="${ie(b.phone || '')}"></label>
+        <label class="inv-field"><span>Tax / VAT ID</span><input id="invCl_taxId" maxlength="60" value="${ie(b.taxId || '')}"></label>
+        <label class="inv-field inv-full"><span>Address</span><textarea id="invCl_address" rows="2" maxlength="500">${ie(b.address || '')}</textarea></label>
+        <div class="inv-full"><button class="btn btn-primary btn-sm" onclick="invClSave(${i})">Save details</button> <button class="btn btn-ghost btn-sm" onclick="INV.clEdit=null;invRenderList()">Cancel</button></div>
+      </div>`;
+    const c = INV.profile.clients || {};
+    return `<details class="inv-card inv-clients-list" style="margin-top:22px" ${INV.clOpen ? 'open' : ''} ontoggle="INV.clOpen=this.open">
+      <summary style="cursor:pointer;font-weight:800;color:var(--text);font-size:16px">📇 Saved client details <span class="inv-hint">${names.length} saved · used to fill in new invoices</span></summary>
+      <datalist id="invClAll">${invClientNames().map(n => `<option value="${ie(n)}">`).join('')}</datalist>
+      <div style="margin-top:10px">${names.map((n, i) => INV.clEdit === i ? form(Object.assign({ name: n }, c[n]), i) : `<div class="inv-cl-line"><div><b>${ie(n)}</b><div class="mf-sub">${ie([c[n].contact, c[n].email, c[n].phone, String(c[n].address || '').replace(/\n/g, ', '), c[n].taxId ? 'Tax ID ' + c[n].taxId : ''].filter(Boolean).join(' · ') || 'No details yet')}</div></div>
+          <div class="mf-btns"><button class="btn btn-secondary btn-sm" onclick="INV.clEdit=${i};invRenderList()">✎ Edit</button> <button class="btn btn-ghost btn-sm" onclick="invClForget(${i})">Forget</button></div></div>`).join('') || '<div class="wl-none">Nothing saved yet. Details are saved automatically with every invoice, or add them here.</div>'}
+      ${INV.clEdit === 'new' ? form({}, -1) : `<button class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="INV.clEdit='new';invRenderList()">＋ Add client details</button>`}</div>
+    </details>`;
+  }
+  async function invClSave(i) {
+    const g = f => (document.getElementById('invCl_' + f).value || '').trim();
+    const name = g('name').split(/\s+/).join(' ');
+    if (!name) { showToast('Type the client name'); document.getElementById('invCl_name').focus(); return; }
+    if (g('email') && !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(g('email'))) { showToast('Check the email address'); document.getElementById('invCl_email').focus(); return; }
+    const old = i >= 0 ? INV.clNames[i] : null, same = invSavedFor(name);
+    if (same && same.name !== old) { showToast(`${same.name} is already saved. Edit that one instead.`); return; }
+    if (old && old !== name) delete INV.profile.clients[old];
+    invRememberClient({ name, contact: g('contact'), email: g('email'), phone: g('phone'), taxId: g('taxId'), address: g('address') });
+    INV.clEdit = null; INV.clOpen = true; await invSaveProfile(); invRenderList(); showToast(`Saved details for ${name}`);
+  }
+  function invClForget(i) {
+    const n = INV.clNames[i]; if (!n) return;
+    showConfirm('Forget these details?', `${n}'s saved details will be removed. Invoices you already made don't change.`, 'Forget', async () => {
+      delete INV.profile.clients[n]; INV.clEdit = null; await invSaveProfile(); invRenderList(); showToast('Removed');
+    }, true);
   }
 
   function invNextNumber() {
@@ -8284,7 +8439,7 @@
     const p = INV.profile, today = invToday();
     INV.cur = { id: null, status: 'draft', v: {
       number: invNextNumber(), issueDate: today, dueDate: invAddDays(today, invNum(p.dueDays) || 14), currency: p.currency || 'USD',
-      from: JSON.parse(JSON.stringify(p.business)), billTo: { name:'', email:'', address:'' },
+      from: Object.assign(JSON.parse(JSON.stringify(p.business)), p.business.logo ? {} : { logo: APP_LOGO }), billTo: { name:'', contact:'', email:'', phone:'', address:'', taxId:'' },
       items: [{ desc:'', qty:1, rate:'' }], discountPct: 0, taxPct: p.taxPct || 0, notes: p.notes || '', payment: p.payment || ''
     }};
     invRenderEditor();
@@ -8293,11 +8448,12 @@
     const r = INV.list.find(x => x.id === id); if (!r) return;
     INV.cur = { id: r.id, status: r.status || 'draft', v: JSON.parse(JSON.stringify(r.data || {})) };
     INV.cur.v.from = Object.assign({ name:'', email:'', phone:'', address:'', logo:'' }, INV.cur.v.from || {});
-    INV.cur.v.billTo = Object.assign({ name:'', email:'', address:'' }, INV.cur.v.billTo || {});
+    if (!INV.cur.v.from.logo && APP_LOGO) INV.cur.v.from.logo = APP_LOGO;
+    INV.cur.v.billTo = Object.assign({ name:'', contact:'', email:'', phone:'', address:'', taxId:'' }, INV.cur.v.billTo || {});
     if (!INV.cur.v.items || !INV.cur.v.items.length) INV.cur.v.items = [{ desc:'', qty:1, rate:'' }];
     invRenderEditor();
   }
-  function invBack() { INV.cur = null; invRenderList(); window.scrollTo(0, 0); }
+  function invBack() { INV.cur = null; INV.clEdit = null; invRenderList(); window.scrollTo(0, 0); }
 
   function invClientNames() {
     const set = new Set();
@@ -8333,12 +8489,20 @@
       <div class="inv-layout">
         <div class="inv-form">
           <div class="inv-card">
-            <div class="inv-card-title">1. Bill to</div>
+            <div class="inv-card-title">1. Bill to <span class="inv-hint">saved for next time</span></div>
+            ${invSavedNames().length ? `<label class="inv-field"><span>📇 Saved clients</span><select onchange="invPickClient(this.value)"><option value="">Choose a saved client to fill this in…</option>${invSavedNames().map(n => `<option value="${ie(n)}" ${n === v.billTo.name ? 'selected' : ''}>${ie(n)}</option>`).join('')}</select></label>` : ''}
             <datalist id="invClientList">${invClientNames().map(n => `<option value="${ie(n)}">`).join('')}</datalist>
-            ${invField('Client name', 'billTo.name', v.billTo.name, { list:'invClientList', ph:'Start typing a client name' })}
-            ${invField('Client email', 'billTo.email', v.billTo.email, { type:'email', ph:'client@company.com' })}
-            ${invField('Client address (optional)', 'billTo.address', v.billTo.address, { area:true, rows:2 })}
+            ${invField('Client / company name', 'billTo.name', v.billTo.name, { list:'invClientList', ph:'Start typing a client name' })}
+            <div class="inv-grid2">
+              ${invField('Contact person (optional)', 'billTo.contact', v.billTo.contact, { ph:'e.g. Alex Smith' })}
+              ${invField('Client email', 'billTo.email', v.billTo.email, { type:'email', ph:'client@company.com' })}
+              ${invField('Phone (optional)', 'billTo.phone', v.billTo.phone)}
+              ${invField('Tax / VAT ID (optional)', 'billTo.taxId', v.billTo.taxId)}
+            </div>
+            ${invField('Address (optional)', 'billTo.address', v.billTo.address, { area:true, rows:2 })}
+            <div class="inv-saved-note" id="invSavedNote">${invSavedNote(v)}</div>
           </div>
+          <div id="invDupWarn">${invDupHtml()}</div>
           <div class="inv-card">
             <div class="inv-card-title">2. Invoice details</div>
             <div class="inv-grid2">
@@ -8371,6 +8535,7 @@
             <div class="inv-logo-row">
               <div class="inv-logo-box">${v.from.logo ? `<img src="${ie(v.from.logo)}" alt="Logo">` : '<span>No logo</span>'}</div>
               <div><label class="btn btn-secondary btn-sm" style="display:inline-block">Upload logo<input type="file" accept="image/png,image/jpeg" style="display:none" onchange="invLogo(this)"></label>
+                ${APP_LOGO && v.from.logo !== APP_LOGO ? `<button class="btn btn-ghost btn-sm" onclick="invSetLogo(APP_LOGO)">Use the ahp logo</button>` : ''}
                 ${v.from.logo ? `<button class="btn btn-ghost btn-sm" onclick="invSetLogo('')">Remove</button>` : ''}</div>
             </div>
             ${invField('Business name', 'from.name', v.from.name, { ph:'Your agency name' })}
@@ -8398,34 +8563,85 @@
         <button class="inv-item-del" title="Remove line" onclick="invDelItem(${i})">✕</button>
       </div>`).join('');
   }
+  // ---- saved client billing details (kept in your invoice settings; only you can see them) ----
+  const INV_BILL_FIELDS = ['contact', 'email', 'phone', 'address', 'taxId'];
+  function invSavedNames() { return Object.keys(INV.profile.clients || {}).sort((a, b) => a.localeCompare(b)); }
+  function invSavedFor(name) {
+    const c = INV.profile.clients || {}, n = String(name || '').trim().toLowerCase(); if (!n) return null;
+    const k = Object.keys(c).find(x => x.toLowerCase() === n); return k ? Object.assign({ name: k }, c[k]) : null;
+  }
+  function invSavedNote(v) {
+    const sv = invSavedFor(v.billTo.name); if (!sv) return v.billTo.name ? '💾 These details are saved for next time when you save this invoice.' : '';
+    const differs = INV_BILL_FIELDS.some(f => (sv[f] || '') !== (v.billTo[f] || ''));
+    return differs ? `📇 You have saved details for ${ie(sv.name)}. <a href="#" onclick="invPickClient(${ie(JSON.stringify(sv.name))});return false">Use the saved details</a> · changes are saved when you save this invoice.` : `✓ Saved details for ${ie(sv.name)}`;
+  }
+  function invPickClient(name) {
+    const sv = invSavedFor(name); if (!sv || !INV.cur) return;
+    INV.cur.v.billTo = Object.assign({ name:'', contact:'', email:'', phone:'', address:'', taxId:'' }, { name: sv.name }, ...INV_BILL_FIELDS.map(f => ({ [f]: sv[f] || '' })));
+    INV.cur.dupAck = false; invRenderEditor(); showToast(`Filled in ${sv.name}'s saved details`);
+  }
+  function invRememberClient(b) {
+    const name = String(b.name || '').trim(); if (!name) return;
+    const p = INV.profile; p.clients = p.clients || {};
+    const old = invSavedFor(name); if (old && old.name !== name) delete p.clients[old.name];
+    p.clients[name] = Object.assign({}, ...INV_BILL_FIELDS.map(f => ({ [f]: String(b[f] || '').trim() })));
+  }
+
+  // ---- "added twice?" checks for invoices ----
+  function invDupWarnings() {
+    const c = INV.cur; if (!c) return [];
+    const v = c.v, out = [], others = INV.list.filter(x => x.id !== c.id);
+    const num = String(v.number || '').trim().toLowerCase();
+    const sameNum = num && others.find(x => String(x.number || '').trim().toLowerCase() === num);
+    if (sameNum) out.push(`Invoice number ${sameNum.number} is already used by another invoice${sameNum.client ? ' (' + sameNum.client + ')' : ''}.`);
+    const total = Math.round(invTotals(v).total * 100) / 100, client = String(v.billTo.name || '').trim().toLowerCase();
+    const twin = total > 0 && client && others.find(x => String(x.client || '').trim().toLowerCase() === client && Math.round(Number(x.total) * 100) / 100 === total && (x.issue_date || '') === (v.issueDate || ''));
+    if (twin) out.push(`It looks the same as ${twin.number}: same client, same date and same total.`);
+    const ids = (v.items || []).map(i => i.projectId).filter(Boolean);
+    const onOther = [...new Set(ids)].map(id => ({ id, inv: INV.list.find(x => x.id !== c.id && x.id === (INV.billing[id] || {}).invoice_id) })).filter(x => x.inv);
+    if (onOther.length) out.push(`${onOther.length} video${onOther.length === 1 ? ' is' : 's are'} already on invoice ${[...new Set(onOther.map(x => x.inv.number))].join(', ')}.`);
+    const seen = {}, twice = new Set();
+    (v.items || []).forEach(it => { const k = it.projectId ? 'p:' + it.projectId : 'd:' + String(it.desc || '').trim().toLowerCase(); if (k === 'd:') return; if (seen[k]) twice.add(it.desc || 'a line'); seen[k] = 1; });
+    if (twice.size) out.push(`This line is on the invoice twice: ${[...twice].slice(0, 3).map(d => '“' + d + '”').join(', ')}.`);
+    return out;
+  }
+  function invDupHtml() {
+    const w = invDupWarnings(); if (!w.length) return '';
+    return `<div class="inv-dup">⚠ <b>Possible duplicate</b><ul>${w.map(x => `<li>${ie(x)}</li>`).join('')}</ul></div>`;
+  }
+
   function invInput(elm) {
     const path = elm.dataset.k.split('.'); let o = INV.cur.v;
     for (let i = 0; i < path.length - 1; i++) o = o[path[i]];
     o[path[path.length-1]] = elm.value;
-    if (elm.dataset.k === 'billTo.name') {           // fill in a known client's saved email/address
-      const saved = (INV.profile.clients||{})[elm.value];
-      if (saved) {
-        if (!INV.cur.v.billTo.email && saved.email) { INV.cur.v.billTo.email = saved.email; const e = document.querySelector('[data-k="billTo.email"]'); if (e) e.value = saved.email; }
-        if (!INV.cur.v.billTo.address && saved.address) { INV.cur.v.billTo.address = saved.address; const a = document.querySelector('[data-k="billTo.address"]'); if (a) a.value = saved.address; }
-      }
+    INV.cur.dupAck = false;
+    if (elm.dataset.k === 'billTo.name') {           // fill in a known client's saved details (empty boxes only)
+      const saved = invSavedFor(elm.value);
+      if (saved) INV_BILL_FIELDS.forEach(f => {
+        if (!INV.cur.v.billTo[f] && saved[f]) { INV.cur.v.billTo[f] = saved[f]; const e = document.querySelector(`[data-k="billTo.${f}"]`); if (e) e.value = saved[f]; }
+      });
     }
+    if (path[0] === 'billTo') { const n = document.getElementById('invSavedNote'); if (n) n.innerHTML = invSavedNote(INV.cur.v); }
     const v = INV.cur.v;
     if (path[0] === 'items' || path[0] === 'currency') v.items.forEach((it, i) => { const a = document.getElementById('invAmt'+i); if (a) a.textContent = invMoney(invNum(it.qty)*invNum(it.rate), v.currency); });
     invUpdatePreview();
   }
-  function invAddItem() { INV.cur.v.items.push({ desc:'', qty:1, rate:'' }); document.getElementById('invItems').innerHTML = invItemsHtml(); invUpdatePreview(); }
+  function invAddItem() { INV.cur.dupAck = false; INV.cur.v.items.push({ desc:'', qty:1, rate:'' }); document.getElementById('invItems').innerHTML = invItemsHtml(); invUpdatePreview(); }
   function invDelItem(i) { const it = INV.cur.v.items; it.splice(i, 1); if (!it.length) it.push({ desc:'', qty:1, rate:'' }); document.getElementById('invItems').innerHTML = invItemsHtml(); invUpdatePreview(); }
   function invAddProjects() {
     const v = INV.cur.v, name = (v.billTo.name || '').trim();
     if (!name) { showToast('Type the client name first'); return; }
     const pk = activePeriodKey();
     const already = new Set(v.items.map(i => i.projectId).filter(Boolean));
-    const rows = invDoneProjects().filter(r => (r.client||'').toLowerCase() === name.toLowerCase() && !invIsPaid(r.id) && !already.has(r.id) && !invLinkedElsewhere(r, INV.cur.id));
-    if (!rows.length) { showToast(`No unpaid finished projects for ${name}`); return; }
+    const mine = invDoneProjects().filter(r => (r.client||'').toLowerCase() === name.toLowerCase() && !invIsPaid(r.id));
+    const rows = mine.filter(r => !already.has(r.id) && !invLinkedElsewhere(r, INV.cur.id));
+    const skipped = mine.filter(r => !already.has(r.id) && invLinkedElsewhere(r, INV.cur.id)).length, inHere = mine.filter(r => already.has(r.id)).length;
+    if (!rows.length) { showToast(inHere || skipped ? `Nothing new to add: ${inHere ? inHere + ' already on this invoice' : ''}${inHere && skipped ? ', ' : ''}${skipped ? skipped + ' already on another invoice' : ''}` : `No unpaid finished projects for ${name}`); return; }
+    INV.cur.dupAck = false;
     v.items = v.items.filter(it => (it.desc||'').trim() || invNum(it.rate));
     invLinesFor(rows).forEach(it => v.items.push(it));
     document.getElementById('invItems').innerHTML = invItemsHtml(); invUpdatePreview();
-    showToast(`Added ${rows.length} unpaid finished project${rows.length===1?'':'s'}. Check the prices.`);
+    showToast(`Added ${rows.length} unpaid finished project${rows.length===1?'':'s'}. Check the prices.${skipped ? ` ${skipped} skipped: already on another invoice.` : ''}`);
   }
   function invLogo(input) {
     const f = input.files && input.files[0]; if (!f) return;
@@ -8451,7 +8667,7 @@
       </div>
       <div class="ip-parties">
         <div><div class="ip-lbl">From</div><b>${ie(v.from.name || '—')}</b><br>${lines(v.from.address)}${v.from.address?'<br>':''}${ie(v.from.email)}${v.from.phone ? '<br>'+ie(v.from.phone) : ''}</div>
-        <div><div class="ip-lbl">Bill to</div><b>${ie(v.billTo.name || '—')}</b><br>${lines(v.billTo.address)}${v.billTo.address?'<br>':''}${ie(v.billTo.email)}</div>
+        <div><div class="ip-lbl">Bill to</div><b>${ie(v.billTo.name || '—')}</b><br>${v.billTo.contact ? 'Attn: ' + ie(v.billTo.contact) + '<br>' : ''}${lines(v.billTo.address)}${v.billTo.address?'<br>':''}${ie(v.billTo.email)}${v.billTo.phone ? '<br>' + ie(v.billTo.phone) : ''}${v.billTo.taxId ? '<br>Tax ID: ' + ie(v.billTo.taxId) : ''}</div>
         <div class="ip-dates"><div><span>Issued</span>${ie(invDate(v.issueDate))}</div><div><span>Due</span>${ie(invDate(v.dueDate))}</div></div>
       </div>
       <table class="ip-table"><thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>
@@ -8466,11 +8682,18 @@
       ${v.payment ? `<div class="ip-block"><div class="ip-lbl">How to pay</div>${lines(v.payment)}</div>` : ''}
       ${v.notes ? `<div class="ip-block"><div class="ip-lbl">Note</div>${lines(v.notes)}</div>` : ''}`;
   }
-  function invUpdatePreview() { const p = document.getElementById('invPreview'); if (p && INV.cur) p.innerHTML = invPaperHtml(INV.cur.v); }
+  function invUpdatePreview() {
+    const p = document.getElementById('invPreview'); if (p && INV.cur) p.innerHTML = invPaperHtml(INV.cur.v);
+    const w = document.getElementById('invDupWarn'); if (w && INV.cur) w.innerHTML = invDupHtml();
+  }
 
   async function invSave(quiet) {
     const c = INV.cur, v = c.v;
     if (!(v.number||'').trim()) { showToast('Please give the invoice a number'); return false; }
+    const warn = invDupWarnings();
+    if (warn.length && !c.dupAck) {
+      return new Promise(done => showConfirm('⚠ This might be a duplicate', warn.join(' ') + ' Save it anyway?', 'Save anyway', async () => { c.dupAck = true; done(await invSave(quiet)); }, true));
+    }
     const t = invTotals(v);
     const row = { id: c.id || ('inv_' + Date.now() + '_' + Math.floor(Math.random()*1e6)), number: v.number.trim(), client: (v.billTo.name||'').trim(),
       client_email: (v.billTo.email||'').trim(), status: c.status || 'draft', currency: v.currency, total: Math.round(t.total*100)/100,
@@ -8487,7 +8710,7 @@
     }
     // remember your details and this client's email for next time
     const p = INV.profile; p.business = JSON.parse(JSON.stringify(v.from)); p.payment = v.payment; p.notes = v.notes; p.currency = v.currency; p.taxPct = invNum(v.taxPct);
-    if (row.client) { p.clients = p.clients || {}; p.clients[row.client] = { email: row.client_email, address: v.billTo.address || '' }; }
+    if (row.client) invRememberClient(v.billTo);
     await invSaveProfile();
     if (!quiet) showToast('Invoice saved');
     if (firstSave) invRenderEditor();
@@ -8548,7 +8771,7 @@
       return yy;
     };
     const y1 = col(M, 'From', v.from.name, [...String(v.from.address||'').split('\n'), v.from.email, v.from.phone]);
-    const y2 = col(M + 190, 'Bill to', v.billTo.name, [...String(v.billTo.address||'').split('\n'), v.billTo.email]);
+    const y2 = col(M + 190, 'Bill to', v.billTo.name, [v.billTo.contact ? 'Attn: ' + v.billTo.contact : '', ...String(v.billTo.address||'').split('\n'), v.billTo.email, v.billTo.phone, v.billTo.taxId ? 'Tax ID: ' + v.billTo.taxId : '']);
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(...MUTED);
     doc.text('ISSUED', W - M - 110, y); doc.text('DUE', W - M - 110, y + 34);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(...INK);
@@ -8699,7 +8922,7 @@
       const special = Object.entries(er.clients || {});
       const rows = g.items.map(({ r, c }) => `
         <tr>
-          <td>${ie(r.rawFile || 'Untitled project')}</td>
+          <td>${ie(mfTitle(r))}</td>
           <td>${r.client ? `<span class="client-pill">${ie(r.client)}</span>` : '<span class="wl-muted">No client</span>'}</td>
           <td><span class="status-pill ${statusClass(r.status || 'Assigned')}">${ie(r.status || 'Assigned')}</span></td>
           <td class="num"><input class="wl-rate" type="number" min="0" step="any" value="${ie(wlSet(r.minutes) ? r.minutes : '')}" placeholder="0" data-pid="${ie(r.id)}" data-f="minutes" oninput="wlPayInput(this)" onchange="wlPaySave(this)" aria-label="Minutes"></td>
@@ -8795,7 +9018,7 @@
     el.innerHTML = '<div class="inv-empty">Loading…</div>';
     if (!WL.loaded && !(await wlLoad())) { WL.mounted = false; return; }
     if (!WL.period) WL.period = currentPeriodKey();
-    await wlLoadGoals();
+    await Promise.all([wlLoadGoals(), wlLoadTasks()]);
     wlRender();
   }
 
@@ -8832,6 +9055,7 @@
         <div class="inv-stat"><span>✍️ Scripts</span><b>${wlFmt(sum('scriptwriter'))}</b></div>
         <div class="inv-stat"><span>💰 Total to pay</span><b id="wlTilePay" style="color:var(--accent)">${ie(wlBdt(T.pay))}</b><small id="wlTilePayUsd" class="wl-muted">${ie(wlUsd(T.pay))}</small></div>
       </div>
+      ${wlTasksHtml()}
       ${wlEditorSectionHtml(pk)}
       ${wlGoalsHtml()}
 
@@ -8965,7 +9189,7 @@
     if (groups.length) {
       lines.push([], ['Editors — per project'], ['Editor', 'Project', 'Client', 'Status', 'Minutes', 'Rate per minute (USD)', 'Extra (USD)', 'Pay (USD)', 'Pay (BDT)']);
       groups.forEach(g => {
-        g.items.forEach(({ r, c }) => lines.push([g.name, r.rawFile || '', r.client || '', r.status || '', c.minutes, c.rate, c.extra, usd(c.total), bdt(c.total)]));
+        g.items.forEach(({ r, c }) => lines.push([g.name, mfTitle(r), r.client || '', r.status || '', c.minutes, c.rate, c.extra, usd(c.total), bdt(c.total)]));
         lines.push([g.name + ' total', '', '', '', g.minutes, '', '', usd(g.pay), bdt(g.pay)]);
       });
     }
@@ -9147,7 +9371,7 @@
 
   // ===================== MY TASKS (designers & scriptwriters) =====================
   // Their own assigned tasks from crm_my_tasks: no clients, no money.
-  const MW = { rows: [], loaded: false, newOpen: false, draft: {} };
+  const MW = { rows: [], loaded: false, newOpen: true, draft: {} };
   const TK_KIND = { thumbnail: { maker: 'designer', unit: 'thumbnail', units: 'Thumbnails', icon: '🖼️', label: 'Thumbnails' },
                     script: { maker: 'scriptwriter', unit: 'script', units: 'Scripts', icon: '✍️', label: 'Scripts' } };
   const TK_STATUS = { 'Assigned': 'status-assigned', 'In Progress': 'status-progress', 'Submitted': 'status-review', 'Needs Changes': 'status-revision', 'Done': 'status-done' };
@@ -9178,15 +9402,15 @@
     const kind = makerKind() === 'designer' ? 'thumbnail' : 'script', K = TK_KIND[kind];
     const open = MW.rows.filter(t => t.status !== 'Done'), done = MW.rows.filter(t => t.status === 'Done');
     const thisMonth = done.filter(t => t.done_at && periodKeyFor(t.done_at) === currentPeriodKey());
-    const todo = open.filter(t => t.status !== 'Submitted').length, waiting = open.filter(t => t.status === 'Submitted').length;
+    const todo = open.filter(t => t.status === 'Assigned' || t.status === 'In Progress').length, waiting = open.filter(t => t.status === 'Submitted').length, back = open.filter(t => t.status === 'Needs Changes').length;
     const cards = open.map(t => `
       <div class="tk-card ${t.status === 'Needs Changes' ? 'tk-changes' : ''}">
         <div class="tk-card-top">
           <div><div class="tk-title">${ie(t.title)}</div>
-            <div class="tk-meta">${K.icon} ${ie(wlFmt(t.qty))} ${ie(Number(t.qty) === 1 ? K.unit : K.unit + 's')} · ${t.added_by === 'self' ? 'Sent in by you' : 'Due ' + tkDue(t.deadline, t.status)}</div></div>
+            <div class="tk-meta">${K.icon} ${ie(wlFmt(t.qty))} ${ie(Number(t.qty) === 1 ? K.unit : K.unit + 's')} · ${t.added_by === 'self' ? 'Sent ' + ie(invDate(String(t.created_at || '').slice(0, 10))) : 'Due ' + tkDue(t.deadline, t.status)}</div></div>
           <span class="status-pill ${TK_STATUS[t.status] || ''}">${ie(t.status)}</span>
         </div>
-        ${t.status === 'Needs Changes' ? '<div class="tk-alert">↺ Changes requested. Update your files and submit again.</div>' : ''}
+        ${t.status === 'Needs Changes' ? '<div class="tk-alert">↺ The admin asked for changes. Update your files, then press Submit again.</div>' : ''}
         ${t.brief ? `<div class="tk-brief"><b>Instructions</b><br>${tkMultiline(t.brief)}</div>` : ''}
         <div class="tk-actions">
           ${t.status === 'Assigned' ? `<button class="btn btn-secondary btn-sm" onclick="mtSet('${ie(t.id)}','In Progress')">▶ Start</button>` : ''}
@@ -9195,16 +9419,17 @@
           <button class="btn btn-primary btn-sm" onclick="mtSubmit('${ie(t.id)}')">${t.status === 'Submitted' ? 'Update submission' : 'Submit for review'}</button>
           ${t.added_by === 'self' ? `<button class="btn btn-ghost btn-sm" onclick="mtWithdraw('${ie(t.id)}')" title="Take this submission back">Withdraw</button>` : ''}
         </div>
-        ${t.status === 'Submitted' ? '<div class="tk-wait">⏳ Waiting for the admin to review</div>' : ''}
+        ${t.status === 'Submitted' ? '<div class="tk-wait">⏳ Waiting for the admin to approve</div>' : ''}
       </div>`).join('');
     el.innerHTML = `
       <div class="inv-stats wl-stats">
-        <div class="inv-stat"><span>📝 To do</span><b>${todo}</b></div>
-        <div class="inv-stat"><span>⏳ Waiting for review</span><b>${waiting}</b></div>
-        <div class="inv-stat"><span>✓ Done this month</span><b>${thisMonth.reduce((a, t) => a + (Number(t.qty) || 0), 0)}</b><small class="wl-muted">${K.units.toLowerCase()}</small></div>
+        ${todo ? `<div class="inv-stat"><span>📝 To do</span><b>${todo}</b></div>` : ''}
+        <div class="inv-stat"><span>⏳ Waiting for approval</span><b>${waiting}</b></div>
+        <div class="inv-stat"><span>↺ Sent back to fix</span><b>${back}</b></div>
+        <div class="inv-stat"><span>✓ Approved this month</span><b>${thisMonth.reduce((a, t) => a + (Number(t.qty) || 0), 0)}</b><small class="wl-muted">${K.units.toLowerCase()}</small></div>
       </div>
       <details class="mt-new" id="mtNew" ${MW.newOpen ? 'open' : ''} ontoggle="MW.newOpen = this.open">
-        <summary>📤 Submit finished work <span class="wl-muted">· for ${K.units.toLowerCase()} you made that aren't in a task below</span></summary>
+        <summary>📤 Submit finished work</summary>
         <div class="mt-new-form">
           <label class="inv-field mt-wide"><span>What did you make?</span><input id="mtNewTitle" value="${ie(MW.draft.t || '')}" oninput="MW.draft.t=this.value" maxlength="200" placeholder="${kind === 'thumbnail' ? 'e.g. Thumbnails for vlog #32' : 'e.g. Script for podcast ep. 14'}"></label>
           <label class="inv-field"><span>How many ${K.units.toLowerCase()}</span><input id="mtNewQty" type="number" min="1" max="500" step="1" value="${ie(MW.draft.q || 1)}" oninput="MW.draft.q=this.value"></label>
@@ -9213,8 +9438,8 @@
           <button class="btn btn-primary" onclick="mtSubmitNew()">📤 Submit for review</button>
         </div>
       </details>
-      ${cards ? `<div class="mt-list-title">Your tasks</div>${cards}` : `<div class="inv-empty"><div style="font-size:38px">🎉</div><b>No open tasks.</b><br>Tasks from the admin will appear here. Finished something else? Use <b>📤 Submit finished work</b> above.</div>`}
-      ${done.length ? `<details class="tk-done"><summary>✓ Done (${done.length})</summary>${done.map(t => `<div class="tk-done-row"><span>✓ ${ie(t.title)}</span><span class="wl-muted">${ie(wlFmt(t.qty))} ${ie(K.unit)}${Number(t.qty) === 1 ? '' : 's'} · ${t.done_at ? ie(invDate(String(t.done_at).slice(0, 10))) : ''}</span></div>`).join('')}</details>` : ''}`;
+      ${cards ? `<div class="mt-list-title">Your work</div>${cards}` : `<div class="inv-empty"><div style="font-size:38px">🎨</div><b>Nothing waiting.</b><br>When you finish ${K.units.toLowerCase()}, send them with <b>📤 Submit finished work</b> above.</div>`}
+      ${done.length ? `<details class="tk-done"><summary>✓ Approved (${done.length})</summary>${done.map(t => `<div class="tk-done-row"><span>✓ ${ie(t.title)}</span><span class="wl-muted">${ie(wlFmt(t.qty))} ${ie(K.unit)}${Number(t.qty) === 1 ? '' : 's'} · ${t.done_at ? ie(invDate(String(t.done_at).slice(0, 10))) : ''}</span></div>`).join('')}</details>` : ''}`;
   }
   async function mtSet(id, status) {
     const { data: ok, error } = await db.rpc('crm_task_update', { p_id: id, p_status: status, p_link: null, p_note: null });
@@ -9244,7 +9469,7 @@
     if (btn) btn.disabled = false;
     if (error) { showToast(error.message); return; }
     document.activeElement && document.activeElement.blur();
-    MW.newOpen = false; MW.draft = {}; showToast('Submitted ✓ The admin will review it');
+    MW.draft = {}; showToast('Sent ✓ The admin will approve it');
     MW.loaded = false; renderMyWork(true);
   }
   function mtWithdraw(id) {
@@ -9256,75 +9481,54 @@
     }, true);
   }
 
-  // ===================== DESIGN & SCRIPTS (admin assigns tasks) =====================
-  const TK = { rows: [], loaded: false, lastFetch: 0, timer: null };
-  async function renderTasks(force) {
-    if (!isAdmin()) return;
-    const el = document.getElementById('tasksContent'); if (!el) return;
-    if (el.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-    if (!TK.loaded || force || Date.now() - TK.lastFetch > 30000) {
-      const { data: rows, error } = await db.from('tasks').select('*').order('created_at', { ascending: false });
-      if (error) { el.innerHTML = `<div class="inv-empty">Couldn't load tasks. ${ie(error.message)}</div>`; return; }
-      TK.rows = rows || []; TK.loaded = true; TK.lastFetch = Date.now();
-    }
-    if (!TK.timer) TK.timer = setInterval(() => { if (currentPage === 'tasks') renderTasks(true); }, 30000);
-    const people = kind => (data.editorAccounts || []).filter(a => (a.kind || 'editor') === TK_KIND[kind].maker).map(a => a.name).sort();
-    const clients = knownClientNames();
-    const today = new Date(), iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    const section = kind => {
-      const K = TK_KIND[kind], ppl = people(kind), rows = TK.rows.filter(t => t.kind === kind);
-      const open = rows.filter(t => t.status !== 'Done'), done = rows.filter(t => t.status === 'Done' && t.done_at && periodKeyFor(t.done_at) === currentPeriodKey());
-      const waiting = open.filter(t => t.status === 'Submitted').length;
-      const form = ppl.length ? `
-        <div class="tk-form">
-          <label class="inv-field"><span>Assign to</span><select id="tkWho_${kind}">${ppl.map(n => `<option>${ie(n)}</option>`).join('')}</select></label>
-          <label class="inv-field"><span>How many ${K.units.toLowerCase()}</span><input id="tkQty_${kind}" type="number" min="1" max="500" step="1" value="1"></label>
-          <label class="inv-field"><span>Deadline</span><input id="tkDue_${kind}" type="date" value="${iso(new Date(today.getTime() + 2 * 86400000))}"></label>
-          <label class="inv-field tk-wide"><span>Title</span><input id="tkTitle_${kind}" maxlength="200" placeholder="${kind === 'thumbnail' ? 'e.g. Thumbnails for vlog #32' : 'e.g. Script for podcast ep. 14'}"></label>
-          <label class="inv-field tk-wide"><span>Client <em class="wl-muted" style="font-style:normal">🔒 only you see this</em></span><input id="tkClient_${kind}" list="tkClients" placeholder="optional"></label>
-          <label class="inv-field tk-full"><span>Instructions (they will see this)</span><textarea id="tkBrief_${kind}" rows="2" maxlength="2000" placeholder="${kind === 'thumbnail' ? 'Style, text on the thumbnail, sizes, reference links…' : 'Topic, length, tone, key points, reference links…'}"></textarea></label>
-          <button class="btn btn-primary" onclick="tkCreate('${kind}')">＋ Assign task</button>
-        </div>` : `<div class="tk-none">No ${K.maker}s yet. Add one in <a href="#" onclick="openSettings();return false">⚙ Settings → Add a team member</a> and choose <b>${kind === 'thumbnail' ? '🖼️ Designer' : '✍️ Scriptwriter'}</b>.</div>`;
-      const row = t => `<tr>
-          <td><b>${ie(t.title)}</b>${t.added_by === 'self' ? ' <span class="tk-self" title="They submitted this themselves">📤 sent in by them</span>' : ''}${t.client ? ` <span class="client-pill" style="font-size:11.5px;padding:2px 7px">${ie(t.client)}</span>` : ''}${t.brief ? `<div class="wl-muted" style="font-size:12.5px;max-width:360px">${ie(t.brief.length > 120 ? t.brief.slice(0, 120) + '…' : t.brief)}</div>` : ''}${t.maker_note ? `<div style="font-size:12.5px;color:var(--text-dim)">💬 ${ie(t.maker_note)}</div>` : ''}</td>
-          <td>${ie(t.assignee || '—')}</td><td class="num">${ie(wlFmt(t.qty))}</td><td>${tkDue(t.deadline, t.status)}</td>
-          <td><span class="status-pill ${TK_STATUS[t.status] || ''}">${ie(t.status)}</span></td><td>${tkLink(t.link)}</td>
-          <td style="white-space:nowrap">${t.status === 'Submitted' ? `<button class="btn btn-primary btn-sm" onclick="tkSet('${ie(t.id)}','Done')">✓ Approve</button> <button class="btn btn-secondary btn-sm" onclick="tkSet('${ie(t.id)}','Needs Changes')">↺ Needs changes</button> ` : ''}${t.status === 'Done' ? `<button class="btn btn-ghost btn-sm" onclick="tkSet('${ie(t.id)}','Needs Changes')" title="Undo approval">Undo</button> ` : ''}<button class="inv-item-del" title="Delete task" onclick="tkDelete('${ie(t.id)}')">✕</button></td></tr>`;
-      const table = list => `<div class="table-scroll"><table class="wl-table"><thead><tr><th>Task</th><th>Who</th><th class="num">${K.units}</th><th>Deadline</th><th>Status</th><th>Files</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`;
-      return `<div class="inv-card tk-section">
-        <div class="tk-head"><div class="gl-icon">${K.icon}</div><div><div class="gl-title">${K.label}</div><div class="gl-rule">Assigned to your ${K.maker}s · ${open.length} open${waiting ? ` · <b style="color:var(--accent)">${waiting} waiting for your approval</b>` : ''}</div></div></div>
-        ${form}
-        ${open.length ? table(open) : '<div class="wl-none">No open tasks.</div>'}
-        ${done.length ? `<details class="tk-done"><summary>✓ Done this month (${done.length})</summary>${table(done)}</details>` : ''}
-      </div>`;
-    };
-    el.innerHTML = `<datalist id="tkClients">${clients.map(n => `<option value="${ie(n)}">`).join('')}</datalist>
-      <div class="wl-help">Assign thumbnails to designers and scripts to scriptwriters. They see only their own tasks and instructions (never the client or any money), start them, add the link to their files and submit. They can also send in finished work you didn't assign (marked 📤). You approve here, and approved work is added to the <b>Work Log</b> for pay automatically.</div>
-      ${section('thumbnail')}${section('script')}`;
+  // ===================== DESIGNER & SCRIPTWRITER APPROVALS (admin, in the Work Log) =====================
+  const TK = { rows: [] };
+  async function wlLoadTasks() {
+    const { data: rows, error } = await db.from('tasks').select('*').in('status', ['Submitted', 'Needs Changes', 'Assigned', 'In Progress']).order('created_at', { ascending: true });
+    TK.rows = error ? [] : (rows || []);
+    tkBadgeSet(TK.rows.filter(t => t.status === 'Submitted').length);
   }
-  async function tkCreate(kind) {
-    const v = id => (document.getElementById(id + '_' + kind).value || '').trim();
-    const qty = Number(v('tkQty'));
-    if (!v('tkTitle')) { showToast('Give the task a title'); document.getElementById('tkTitle_' + kind).focus(); return; }
-    if (!(qty >= 1 && qty <= 500)) { showToast('How many? (1 to 500)'); return; }
-    const row = { id: 'tk_' + Date.now() + '_' + Math.floor(Math.random() * 1e6), kind, assignee: v('tkWho'), title: v('tkTitle'), qty,
-      deadline: v('tkDue') || null, client: v('tkClient') || null, brief: v('tkBrief') || null, status: 'Assigned' };
-    const { error } = await db.from('tasks').insert(row);
-    if (error) { showToast('Could not assign: ' + error.message); return; }
-    document.activeElement && document.activeElement.blur();
-    showToast(`Task assigned to ${row.assignee}`); renderTasks(true);
+  function tkBadgeSet(n) {
+    const tab = document.getElementById('worklogTab'); if (!tab) return;
+    tab.innerHTML = 'Work Log' + (n ? ` <span class="nav-badge" title="${n} waiting for your approval">${n}</span>` : '');
+  }
+  let _tkBadgeAt = 0;
+  async function tkBadge() {
+    if (!isAdmin() || Date.now() - _tkBadgeAt < 20000) return; _tkBadgeAt = Date.now();
+    const { data: rows, error } = await db.from('tasks').select('id').eq('status', 'Submitted');
+    if (!error) tkBadgeSet((rows || []).length);
+  }
+  function wlTasksHtml() {
+    const waiting = TK.rows.filter(t => t.status === 'Submitted'), other = TK.rows.filter(t => t.status !== 'Submitted');
+    if (!waiting.length && !other.length) return '';
+    const line = t => { const K = TK_KIND[t.kind] || TK_KIND.thumbnail; return `<tr>
+        <td><b>${ie(t.title)}</b>${t.maker_note ? `<div style="font-size:12.5px;color:var(--text-dim)">💬 ${ie(t.maker_note)}</div>` : ''}</td>
+        <td>${K.icon} ${ie(t.assignee || '—')}</td><td class="num">${ie(wlFmt(t.qty))} ${ie(Number(t.qty) === 1 ? K.unit : K.unit + 's')}</td>
+        <td>${tkLink(t.link)}</td><td>${t.status === 'Submitted' ? ie(invDate(String(t.updated_at || t.created_at || '').slice(0, 10))) : `<span class="status-pill ${TK_STATUS[t.status] || ''}">${ie(t.status === 'Needs Changes' ? 'Sent back' : t.status)}</span>`}</td>
+        <td style="white-space:nowrap">${t.status === 'Submitted' ? `<button class="btn btn-primary btn-sm" onclick="tkSet('${ie(t.id)}','Done')">✓ Approve</button> <button class="btn btn-secondary btn-sm" onclick="tkSet('${ie(t.id)}','Needs Changes')">↺ Needs changes</button> ` : ''}<button class="inv-item-del" title="Delete" onclick="tkDelete('${ie(t.id)}')">✕</button></td></tr>`; };
+    return `<div class="inv-card wl-approve">
+      <div class="inv-card-title">📤 Designer & scriptwriter work ${waiting.length ? `<span class="inv-hint"><b style="color:var(--accent)">${waiting.length} waiting for your approval</b></span>` : ''}</div>
+      <div class="wl-muted" style="font-size:13px;margin-bottom:8px">Your designers and scriptwriters send finished work from their <b>My Work</b> page. <b>✓ Approve</b> adds it to the pay below. <b>↺ Needs changes</b> sends it back to them.</div>
+      ${waiting.length ? `<div class="table-scroll"><table class="wl-table"><thead><tr><th>Work</th><th>Who</th><th class="num">How many</th><th>Files</th><th>Sent</th><th></th></tr></thead><tbody>${waiting.map(line).join('')}</tbody></table></div>` : '<div class="wl-none">Nothing waiting for approval.</div>'}
+      ${other.length ? `<details class="tk-done"><summary>Sent back or not finished yet (${other.length})</summary><div class="table-scroll"><table class="wl-table"><tbody>${other.map(line).join('')}</tbody></table></div></details>` : ''}
+    </div>`;
+  }
+  async function tkRefreshWorkLog(reloadPay) {
+    await wlLoadTasks();
+    if (reloadPay) await wlLoad();
+    if (currentPage === 'worklog') wlRender();
   }
   async function tkSet(id, status) {
     const { error } = await db.from('tasks').update({ status }).eq('id', id);
     if (error) { showToast('Could not update: ' + error.message); return; }
-    showToast(status === 'Done' ? 'Approved ✓ Added to the Work Log' : status === 'Needs Changes' ? 'Sent back for changes' : 'Updated');
-    renderTasks(true);
+    showToast(status === 'Done' ? 'Approved ✓ Added to the pay' : status === 'Needs Changes' ? 'Sent back for changes' : 'Updated');
+    await tkRefreshWorkLog(status === 'Done');
   }
   function tkDelete(id) {
-    showConfirm('Delete this task?', 'It will be removed for you and the person it was assigned to.', 'Delete', async () => {
+    showConfirm('Delete this?', 'It will be removed for you and for the person who sent it. Approved work already in the pay is not affected.', 'Delete', async () => {
       const { error } = await db.from('tasks').delete().eq('id', id);
       if (error) { showToast('Could not delete: ' + error.message); return; }
-      renderTasks(true); showToast('Task deleted');
+      showToast('Deleted'); await tkRefreshWorkLog(false);
     }, true);
   }
 
