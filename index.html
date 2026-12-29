@@ -1244,11 +1244,14 @@
   .wl-ed-right { display:flex; align-items:center; gap:10px; } .wl-ed-right b { font-size:16px; color:var(--accent); }
   .wl-muted { color:var(--text-muted); font-weight:500; }
   .wl-special { border-color: var(--accent) !important; background: var(--accent-soft) !important; }
-  .wl-rates { background:var(--surface-2); border-radius:var(--radius-sm); padding:12px; margin-bottom:10px; font-size:13.5px; color:var(--text-dim); display:flex; flex-direction:column; gap:8px; }
-  .wl-rates input, .wl-rates select { width:90px; padding:6px 8px; border:1px solid var(--border-bright); border-radius:8px; font-family:inherit; font-size:13.5px; background:#fff; color:var(--text); }
-  .wl-rates select { width:auto; min-width:160px; }
-  .wl-rates-sub { font-weight:600; margin-top:4px; }
-  .wl-rate-line { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .wl-prices { margin-bottom:14px; }
+  .wl-price { display:inline-flex; align-items:center; gap:4px; color:var(--text-muted); }
+  .wl-price input { width:84px; padding:8px; border:1px solid var(--border-bright); border-radius:8px; font-family:inherit; font-size:15px; font-weight:600; text-align:right; background:#fff; color:var(--text); }
+  .wl-price input.wl-need { border-color:#d98a00; background:#fff6dc; }
+  .wl-price-table { width:auto; min-width:min(100%, 520px); }
+  .wl-price-table th:first-child, .wl-price-table td:first-child { position:sticky; left:0; background:var(--surface); z-index:1; padding-right:18px; }
+  .wl-price-table tr.wl-usual td { background:var(--surface-2); }
+  .wl-missing { font-size:13.5px; line-height:1.5; color:#6b4700; background:#fff6dc; border:1px solid #ecd08a; border-radius:var(--radius-sm); padding:10px 12px; margin-bottom:12px; }
   .wl-hint { font-size:13px; color:var(--text-muted); margin:10px 2px 16px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .wl-hint select { padding:4px 8px; border:1px solid var(--border-bright); border-radius:8px; font-family:inherit; background:#fff; color:var(--text); }
   @media (max-width: 1100px) { .wl-form { grid-template-columns: 1fr 1fr 1fr; } .wl-note { grid-column: span 2; } .wl-form .inv-field { margin-bottom:12px; } .wl-add-btn { margin-bottom:12px; } }
@@ -5208,7 +5211,7 @@
         if (rnErr) { showToast('Could not rename: ' + rnErr.message); return; }
         acct.name = newName;
       }
-      renderAll(); await saveData(); showToast(`Renamed to ${newName}`);
+      renderAll(); await saveData(); await wlRenameEditor(oldName, newName); showToast(`Renamed to ${newName}`);
     });
   }
   function openStatusDropdown(e, rowId) {
@@ -8856,19 +8859,18 @@
   }
 
   // ===================== WORK LOG (admin only) =====================
-  const WL = { loaded: false, rows: [], pay: {}, profile: null, period: null, mounted: false, role: 'designer', openRates: {} };
+  const WL = { loaded: false, rows: [], pay: {}, profile: null, period: null, mounted: false, role: 'designer' };
   const WL_ROLES = {
-    editor:       { label: 'Editors',        one: 'Editor',       unit: 'min',        units: 'Minutes edited', icon: '🎬', rateLabel: 'Pay per minute ($)' },
-    designer:     { label: 'Designers',      one: 'Designer',     unit: 'thumbnail',  units: 'Thumbnails',     icon: '🖼️', rateLabel: 'Pay per thumbnail ($)' },
-    scriptwriter: { label: 'Scriptwriters',  one: 'Scriptwriter', unit: 'script',     units: 'Scripts',        icon: '✍️', rateLabel: 'Pay per script ($)' }
+    editor:       { label: 'Editors',        one: 'Editor',       unit: 'min',        units: 'Minutes edited', icon: '🎬', rateLabel: 'Pay per minute (৳)' },
+    designer:     { label: 'Designers',      one: 'Designer',     unit: 'thumbnail',  units: 'Thumbnails',     icon: '🖼️', rateLabel: 'Pay per thumbnail (৳)' },
+    scriptwriter: { label: 'Scriptwriters',  one: 'Scriptwriter', unit: 'script',     units: 'Scripts',        icon: '✍️', rateLabel: 'Pay per script (৳)' }
   };
   const wlNum = v => { const n = parseFloat(String(v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
   const wlFmt = n => (Math.round(wlNum(n) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  // Rates are entered in US dollars; people are paid in taka at the month's selling rate (shared with Finance)
+  // Everything people are paid is entered and kept in taka. Dollars are only shown next to the month's total.
   function wlFx() { return monthRate(WL.period) || 0; }
-  const wlUsd = n => '$' + (Math.round(wlNum(n) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const wlBdt = n => '৳' + Math.round(wlNum(n) * wlFx()).toLocaleString('en-US');
-  function wlMoney(n) { return `${wlBdt(n)} (${wlUsd(n)})`; }
+  const wlBdt = n => '৳' + Math.round(wlNum(n)).toLocaleString('en-US');
+  const wlUsd = n => wlFx() > 0 ? 'about $' + Math.round(wlNum(n) / wlFx()).toLocaleString('en-US') : '';
   function wlShift(pk, d) { let [y, m] = pk.split('-').map(Number); m += d; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return `${y}-${String(m).padStart(2, '0')}`; }
   function wlPeople(role) {
     const p = WL.profile.people || {};
@@ -8894,9 +8896,13 @@
     WL.profile.editorRates = WL.profile.editorRates || {};
     WL.loaded = true; return true;
   }
-  async function wlSaveProfile() {
-    const { error } = await db.from('settings').update({ work_profile: WL.profile, updated_at: new Date().toISOString() }).eq('id', 'main');
-    if (error) showToast('Could not save: ' + error.message);
+  let _wlSaving = Promise.resolve(true);
+  function wlSaveProfile() {   // one after the other, so quick edits can't overtake each other
+    return _wlSaving = _wlSaving.then(async () => {
+      const { error } = await db.from('settings').update({ work_profile: WL.profile, updated_at: new Date().toISOString() }).eq('id', 'main');
+      if (error) showToast('Could not save: ' + error.message);
+      return !error;
+    }).catch(() => { showToast('Could not save. Check your internet and try again.'); return false; });
   }
   function wlRate(role, person) {
     const r = (WL.profile.rates[role] || {})[person];
@@ -8905,18 +8911,23 @@
 
   // ---- Editors: paid per project ----
   const wlSet = v => v !== null && v !== undefined && v !== '';
+  const wlKey = n => String(n || '').trim().toLowerCase();
+  function wlClientPrice(ed, client) {   // the editor's own price for one client, or null
+    const cl = (WL.profile.editorRates[ed] || {}).clients || {}, k = Object.keys(cl).find(n => wlKey(n) === wlKey(client));
+    return client && k !== undefined && wlSet(cl[k]) ? wlNum(cl[k]) : null;
+  }
   function wlEditorRate(ed, client) {
-    const er = WL.profile.editorRates[ed] || {};
-    if (client && er.clients && wlSet(er.clients[client])) return { rate: wlNum(er.clients[client]), src: `${ed}'s rate for ${client}` };
-    if (wlSet(er.default)) return { rate: wlNum(er.default), src: `${ed}'s usual rate` };
-    return { rate: wlNum(WL.profile.defaultRate.editor), src: 'default editor rate' };
+    const er = WL.profile.editorRates[ed] || {}, own = wlClientPrice(ed, client), def = WL.profile.defaultRate.editor;
+    if (own !== null) return { rate: own, src: `${ed}'s price for ${client}` };
+    if (wlSet(er.default)) return { rate: wlNum(er.default), src: `${ed}'s usual price` };
+    return { rate: wlNum(def), src: 'the price for all editors', none: !wlSet(def) };
   }
   function wlProjectCalc(r) {
     const pay = WL.pay[r.id] || {};
     const base = wlEditorRate(r.editor, r.client);
-    const rate = wlSet(pay.rate) ? wlNum(pay.rate) : base.rate;
+    const rate = wlSet(pay.rate) ? wlNum(pay.rate) : base.rate, none = !wlSet(pay.rate) && !!base.none;
     const minutes = rowMin(r), extra = wlNum(pay.extra);
-    return { pay, base, rate, minutes, extra, total: minutes * rate + extra, special: wlSet(pay.rate) };
+    return { pay, base, rate, minutes, extra, total: minutes * rate + extra, none, special: wlSet(pay.rate) };
   }
   function wlEditorGroups(pk) {
     const by = {};
@@ -8928,58 +8939,100 @@
   }
   function wlEditorSectionHtml(pk) {
     const groups = wlEditorGroups(pk);
-    const clients = knownClientNames();
     const blocks = groups.map((g, gi) => {
-      const er = WL.profile.editorRates[g.name] || {};
-      const open = !!WL.openRates[g.name];
-      const special = Object.entries(er.clients || {});
       const rows = g.items.map(({ r, c }) => `
         <tr>
           <td>${ie(mfTitle(r))}</td>
           <td>${r.client ? `<span class="client-pill">${ie(r.client)}</span>` : '<span class="wl-muted">No client</span>'}</td>
           <td><span class="status-pill ${statusClass(r.status || 'Assigned')}">${ie(r.status || 'Assigned')}</span></td>
           <td class="num"><input class="wl-rate" type="number" min="0" step="any" value="${ie(wlSet(r.minutes) ? r.minutes : '')}" placeholder="0" data-pid="${ie(r.id)}" data-f="minutes" oninput="wlPayInput(this)" onchange="wlPaySave(this)" aria-label="Minutes"></td>
-          <td class="num"><input class="wl-rate ${c.special ? 'wl-special' : ''}" type="number" min="0" step="any" value="${ie(c.special ? c.pay.rate : '')}" placeholder="${ie(wlFmt(c.base.rate))}" title="Empty = ${ie(c.base.src)} (${ie(wlFmt(c.base.rate))}). Type a number to use a different rate for this project only." data-pid="${ie(r.id)}" data-f="rate" oninput="wlPayInput(this)" onchange="wlPaySave(this)" aria-label="Rate per minute"></td>
-          <td class="num"><input class="wl-rate" type="number" min="0" step="any" value="${ie(wlSet(c.pay.extra) ? c.pay.extra : '')}" placeholder="0" title="Extra for an advanced project" data-pid="${ie(r.id)}" data-f="extra" oninput="wlPayInput(this)" onchange="wlPaySave(this)" aria-label="Extra"></td>
-          <td class="num"><b id="wlPay_${ie(r.id)}">${ie(wlMoney(c.total))}</b></td>
+          <td class="num"><input class="wl-rate ${c.special ? 'wl-special' : ''}" type="number" min="0" step="any" value="${ie(c.special ? c.pay.rate : '')}" placeholder="${ie(wlRateHint(c).ph)}" title="${ie(wlRateHint(c).title)}" data-pid="${ie(r.id)}" data-f="rate" oninput="wlPayInput(this)" onchange="wlPaySave(this)" aria-label="Price per minute in taka"></td>
+          <td class="num"><input class="wl-rate" type="number" min="0" step="any" value="${ie(wlSet(c.pay.extra) ? c.pay.extra : '')}" placeholder="0" title="Extra for an advanced project" data-pid="${ie(r.id)}" data-f="extra" oninput="wlPayInput(this)" onchange="wlPaySave(this)" aria-label="Extra in taka"></td>
+          <td class="num"><b id="wlPay_${ie(r.id)}">${ie(wlBdt(c.total))}</b></td>
         </tr>`).join('');
       return `<div class="wl-ed">
         <div class="wl-ed-head">
           <div><b>${ie(g.name)}</b> <span class="wl-muted">· ${g.items.length} project${g.items.length === 1 ? '' : 's'} · <span id="wlEdMin_${gi}">${wlFmt(g.minutes)}</span> min</span></div>
-          <div class="wl-ed-right"><b id="wlEdPay_${gi}">${ie(wlMoney(g.pay))}</b>
-            <button class="btn btn-secondary btn-sm" onclick="wlToggleRates(${ie(JSON.stringify(g.name))})">${open ? 'Hide rates' : '⚙ Rates'}</button></div>
+          <div class="wl-ed-right"><b id="wlEdPay_${gi}">${ie(wlBdt(g.pay))}</b></div>
         </div>
-        ${open ? `<div class="wl-rates">
-          <label>Usual rate per minute for ${ie(g.name)} ($):
-            <input type="number" min="0" step="any" value="${ie(wlSet(er.default) ? er.default : '')}" placeholder="${ie(wlFmt(wlNum(WL.profile.defaultRate.editor)))}" onchange="wlSetEdRate(${ie(JSON.stringify(g.name))}, null, this.value)"></label>
-          <div class="wl-rates-sub">Special rates for a client (only for ${ie(g.name)}):</div>
-          ${special.map(([cl, v]) => `<div class="wl-rate-line"><span class="client-pill">${ie(cl)}</span>
-            <input type="number" min="0" step="any" value="${ie(v)}" onchange="wlSetEdRate(${ie(JSON.stringify(g.name))}, ${ie(JSON.stringify(cl))}, this.value)"> $ per minute
-            <button class="inv-item-del" title="Remove" onclick="wlSetEdRate(${ie(JSON.stringify(g.name))}, ${ie(JSON.stringify(cl))}, '')">✕</button></div>`).join('') || '<div class="wl-muted" style="font-size:13px">None yet.</div>'}
-          <div class="wl-rate-line"><select id="wlNewCl_${gi}"><option value="">Choose client…</option>${clients.map(n => `<option>${ie(n)}</option>`).join('')}</select>
-            <input type="number" min="0" step="any" id="wlNewRate_${gi}" placeholder="rate"> $ per minute
-            <button class="btn btn-secondary btn-sm" onclick="wlAddClientRate(${gi}, ${ie(JSON.stringify(g.name))})">Add</button></div>
-        </div>` : ''}
         <div class="table-scroll"><table class="wl-table">
-          <thead><tr><th>Project</th><th>Client</th><th>Status</th><th class="num">Minutes</th><th class="num">Rate / min ($)</th><th class="num">Extra ($)</th><th class="num">Pay</th></tr></thead>
+          <thead><tr><th>Project</th><th>Client</th><th>Status</th><th class="num">Minutes</th><th class="num">Price / min (৳)</th><th class="num">Extra (৳)</th><th class="num">Pay</th></tr></thead>
           <tbody>${rows}</tbody></table></div>
       </div>`;
     }).join('');
     return `<div class="inv-card wl-editors">
       <div class="wl-card-head"><div class="inv-card-title" style="margin:0">🎬 Editors · paid per project</div>
-        <label class="wl-default">Default rate per minute, all editors ($): <input type="number" min="0" step="any" value="${ie(WL.profile.defaultRate.editor ?? '')}" placeholder="0" onchange="wlSetDefault('editor', this.value)"></label></div>
-      <div class="wl-help">Projects assigned on the <b>Editors</b> board this month show up here automatically, with the <b>minutes</b> the editor entered (you can change them here). The rate comes from the editor's usual rate, or their special rate for that client (set under <b>⚙ Rates</b>). To pay one project differently, type a rate in its box. Use <b>Extra</b> for advanced projects.</div>
+      </div>
+      <div class="wl-help">This month's projects from the <b>Editors</b> board. <b>Pay = minutes × price per minute + extra</b>, in taka. The price comes from the table above. To pay one project differently, type a price in its box. Use <b>Extra</b> for advanced projects.</div>
       ${blocks || `<div class="wl-none">No projects assigned to editors in this month yet. Assign them on the Editors board and set the client there.</div>`}
     </div>`;
+  }
+  function wlRateHint(c) {
+    return c.base.none ? { ph: 'no price', title: 'No price yet. Set it in the price table above, or type one for this project only.' }
+      : { ph: wlFmt(c.base.rate), title: `Empty = ${c.base.src} (৳${wlFmt(c.base.rate)}). Type a number to use a different price for this project only.` };
+  }
+  // ---- Price table: what each editor gets per minute for each client's videos (taka) ----
+  function wlPricesHtml(pk) {
+    const eds = allEditors(), clients = knownClientNames();
+    wlEditorGroups(pk).forEach(g => { if (!eds.includes(g.name)) eds.push(g.name); });
+    Object.values(WL.profile.editorRates).forEach(er => Object.keys(er.clients || {}).forEach(n => { if (!clients.some(c => wlKey(c) === wlKey(n))) clients.push(n); }));
+    clients.sort((a, b) => a.localeCompare(b));
+    const box = (ed, cl) => `<td class="num"><span class="wl-price">৳<input type="number" min="0" step="any" inputmode="decimal" data-ed="${ie(ed)}" data-cl="${ie(cl)}" onchange="wlPriceSet(this)" aria-label="${ie(cl ? `${ed}, price per minute for ${cl}` : `${ed}, usual price per minute`)}"></span></td>`;
+    return `<div class="inv-card wl-prices" id="wlPrices">
+      <div class="inv-card-title">💰 Editor prices <span class="inv-hint">taka per minute</span></div>
+      <div class="wl-help">Type what each editor gets <b>per minute</b> for each client's videos. It saves by itself and the pay below updates. <b>Usual price</b> is used for any client you leave empty.</div>
+      <div class="wl-missing" id="wlMissing" style="display:none"></div>
+      ${eds.length ? `<div class="table-scroll"><table class="wl-table wl-price-table">
+        <thead><tr><th>Client</th>${eds.map(n => `<th class="num">${ie(n)}</th>`).join('')}</tr></thead>
+        <tbody><tr class="wl-usual"><td><b>Usual price</b></td>${eds.map(n => box(n, '')).join('')}</tr>
+        ${clients.map(c => `<tr><td>${ie(c)}</td>${eds.map(n => box(n, c)).join('')}</tr>`).join('')}</tbody></table></div>`
+        : '<div class="wl-none">Add an editor first, under ⚙ Settings.</div>'}
+      <div class="wl-hint">New clients and editors appear here by themselves once you add them. A new price also changes the pay shown for earlier months, so download a month first if you need to keep it.</div>
+    </div>`;
+  }
+  // Fill the boxes and mark the ones that need a price. Never redraws them, so typing is not interrupted.
+  function wlPricesPaint() {
+    const missing = {};
+    wlEditorGroups(WL.period).forEach(g => g.items.forEach(({ r, c }) => { if (c.none) { const k = g.name + '|' + wlKey(r.client); (missing[k] = missing[k] || { ed: g.name, cl: r.client, n: 0 }).n++; } }));
+    document.querySelectorAll('#wlPrices input[data-ed]').forEach(el => {
+      const ed = el.dataset.ed, cl = el.dataset.cl, usual = (WL.profile.editorRates[ed] || {}).default;
+      const own = cl ? wlClientPrice(ed, cl) : (wlSet(usual) ? wlNum(usual) : null);
+      if (el !== document.activeElement) el.value = own === null ? '' : own;
+      el.placeholder = cl && wlSet(usual) ? wlFmt(usual) : '–';
+      el.classList.toggle('wl-need', !!missing[ed + '|' + wlKey(cl)]);
+    });
+    const box = document.getElementById('wlMissing'); if (!box) return;
+    const list = Object.values(missing), n = list.reduce((a, x) => a + x.n, 0);
+    box.style.display = n ? '' : 'none';
+    box.innerHTML = n ? `⚠ <b>${n} project${n === 1 ? ' has' : 's have'} no price yet</b>, so ${n === 1 ? 'it counts' : 'they count'} as ৳0: ${list.map(x => `${ie(x.ed)} · ${ie(x.cl || 'no client chosen')}${x.n > 1 ? ` (${x.n})` : ''}`).join(', ')}` : '';
+  }
+  async function wlPriceSet(el) {
+    const ed = el.dataset.ed, cl = el.dataset.cl, v = el.value;
+    if ((el.validity && el.validity.badInput) || (v !== '' && wlNum(v) < 0)) { showToast('Type a number, for example 150'); const was = cl ? wlClientPrice(ed, cl) : (WL.profile.editorRates[ed] || {}).default; el.value = wlSet(was) ? was : ''; return; }
+    const old = JSON.stringify(WL.profile.editorRates[ed] || {}), er = JSON.parse(old);
+    if (cl) {
+      er.clients = er.clients || {};
+      Object.keys(er.clients).forEach(k => { if (wlKey(k) === wlKey(cl)) delete er.clients[k]; });
+      if (v !== '') er.clients[cl] = wlNum(v);
+    } else er.default = v === '' ? null : wlNum(v);
+    WL.profile.editorRates[ed] = er; wlRecalcEditors();
+    if (await wlSaveProfile()) showToast(v === '' ? `Price removed for ${ed}${cl ? ' · ' + cl : ''}` : `Saved: ${ed}${cl ? ' · ' + cl : ''} · ৳${wlFmt(v)} per minute`);
+    else if (WL.profile.editorRates[ed] === er) { WL.profile.editorRates[ed] = JSON.parse(old); wlRecalcEditors(); }
+  }
+  async function wlRenameEditor(oldName, newName) {   // prices follow the editor
+    if (!isAdmin() || (!WL.loaded && !(await wlLoad()))) return;
+    const er = WL.profile.editorRates; if (!er[oldName]) return;
+    er[newName] = er[oldName]; delete er[oldName]; await wlSaveProfile();
   }
   function wlRecalcEditors() {
     const groups = wlEditorGroups(WL.period);
     groups.forEach((g, gi) => {
-      g.items.forEach(({ r, c }) => { const el = document.getElementById('wlPay_' + r.id); if (el) el.textContent = wlMoney(c.total); });
+      g.items.forEach(({ r, c }) => { const el = document.getElementById('wlPay_' + r.id); if (el) el.textContent = wlBdt(c.total);
+        const b = document.querySelector(`#worklogContent input[data-f="rate"][data-pid="${CSS.escape(r.id)}"]`), h = wlRateHint(c); if (b) { b.placeholder = h.ph; b.title = h.title; } });
       const m = document.getElementById('wlEdMin_' + gi); if (m) m.textContent = wlFmt(g.minutes);
-      const pe = document.getElementById('wlEdPay_' + gi); if (pe) pe.textContent = wlMoney(g.pay);
+      const pe = document.getElementById('wlEdPay_' + gi); if (pe) pe.textContent = wlBdt(g.pay);
     });
-    wlUpdateTiles();
+    wlUpdateTiles(); wlPricesPaint();
   }
   function wlTotals(pk) {
     const rows = WL.rows.filter(r => r.period === pk);
@@ -9009,20 +9062,6 @@
     const { error } = await db.from('project_pay').upsert({ project_id: rec.project_id, minutes: rec.minutes ?? null, rate: rec.rate ?? null, extra: rec.extra ?? null, updated_at: new Date().toISOString() }, { onConflict: 'project_id' });
     if (error) showToast('Could not save: ' + error.message);
   }
-  function wlToggleRates(name) { WL.openRates[name] = !WL.openRates[name]; wlRender(); }
-  async function wlSetEdRate(ed, client, v) {
-    const er = WL.profile.editorRates[ed] = WL.profile.editorRates[ed] || {};
-    if (client === null) { er.default = v === '' ? null : wlNum(v); }
-    else { er.clients = er.clients || {}; if (v === '') delete er.clients[client]; else er.clients[client] = wlNum(v); }
-    await wlSaveProfile(); wlRender(); showToast('Rate saved');
-  }
-  function wlAddClientRate(gi, ed) {
-    const cl = document.getElementById('wlNewCl_' + gi).value, v = document.getElementById('wlNewRate_' + gi).value;
-    if (!cl) { showToast('Choose a client'); return; }
-    if (v === '') { showToast('Type the rate per minute'); return; }
-    wlSetEdRate(ed, cl, v);
-  }
-
   async function renderWorkLog() {
     if (!isAdmin()) return;
     if (WL.mounted) return;
@@ -9059,9 +9098,8 @@
         <div style="flex:1"></div>
         <button class="btn btn-secondary btn-sm" onclick="wlCsv()">⬇ Download month (Excel)</button>
       </div>
-      <div class="wl-fx">💱 Rates are in <b>US dollars</b>; pay is shown in <b>taka</b> at this month's rate:
-        <b>1 USD =</b> <input type="number" min="0" step="any" value="${ie(wlFx())}" onchange="wlSetFx(this.value)" aria-label="Taka per US dollar"> <b>৳</b>
-        <span class="wl-muted">(the same Selling rate as on the Finance page)</span></div>
+      <div class="wl-fx">💱 All pay on this page is in <b>taka</b>. <b>1 USD =</b> <input type="number" min="0" step="any" value="${ie(wlFx())}" onchange="wlSetFx(this.value)" aria-label="Taka per US dollar"> <b>৳</b>
+        <span class="wl-muted">(only used for the dollar total; the same Selling rate as on the Finance page)</span></div>
       <div class="inv-stats wl-stats">
         <div class="inv-stat"><span>🎬 Minutes edited</span><b id="wlTileMin">${wlFmt(T.edMin)}</b></div>
         <div class="inv-stat"><span>🖼️ Thumbnails</span><b>${wlFmt(sum('designer'))}</b></div>
@@ -9069,6 +9107,7 @@
         <div class="inv-stat"><span>💰 Total to pay</span><b id="wlTilePay" style="color:var(--accent)">${ie(wlBdt(T.pay))}</b><small id="wlTilePayUsd" class="wl-muted">${ie(wlUsd(T.pay))}</small></div>
       </div>
       ${wlTasksHtml()}
+      ${wlPricesHtml(pk)}
       ${wlEditorSectionHtml(pk)}
       ${wlGoalsHtml()}
 
@@ -9093,17 +9132,17 @@
           const own = (WL.profile.rates[role] || {})[n];
           return `<tr><td>${ie(n)}</td><td class="num"><b>${wlFmt(q)}</b></td>
             <td class="num"><input class="wl-rate" type="number" min="0" step="any" value="${ie(own ?? '')}" placeholder="${ie(wlFmt(wlNum(WL.profile.defaultRate[role])))}" onchange="wlSetRate('${role}', ${ie(JSON.stringify(n))}, this.value)" aria-label="${r.rateLabel} for ${ie(n)}"></td>
-            <td class="num">${ie(wlMoney(p))}</td>
+            <td class="num">${ie(wlBdt(p))}</td>
             <td><button class="inv-item-del" title="Hide from this list" onclick="wlHide('${role}', ${ie(JSON.stringify(n))})">✕</button></td></tr>`; }).join('');
         return `<div class="inv-card wl-card">
           <div class="wl-card-head"><div class="inv-card-title" style="margin:0">${r.icon} ${r.label} <button class="btn btn-secondary btn-sm" style="margin-left:8px" onclick="WL.role='${role}'; wlNewPerson()">＋ Add ${r.one.toLowerCase()}</button></div>
             <label class="wl-default">Default ${r.rateLabel.toLowerCase()}: <input type="number" min="0" step="any" value="${ie(WL.profile.defaultRate[role] ?? '')}" placeholder="0" onchange="wlSetDefault('${role}', this.value)"></label></div>
           <div class="table-scroll"><table class="wl-table"><thead><tr><th>Name</th><th class="num">${r.units}</th><th class="num">${r.rateLabel}</th><th class="num">Pay</th><th></th></tr></thead>
           <tbody>${body || `<tr><td colspan="5" class="wl-none">No ${r.label.toLowerCase()} yet. Add one with the form above.</td></tr>`}</tbody>
-          <tfoot><tr><td>Total</td><td class="num">${wlFmt(t)}</td><td></td><td class="num">${ie(wlMoney(rolePay))}</td><td></td></tr></tfoot></table></div>
+          <tfoot><tr><td>Total</td><td class="num">${wlFmt(t)}</td><td></td><td class="num">${ie(wlBdt(rolePay))}</td><td></td></tr></tfoot></table></div>
         </div>`; }).join('')}
       </div>
-      <div class="wl-hint">Leave a person's pay box empty to use the default for their role. All rates are in US dollars.</div>
+      <div class="wl-hint">Leave a person's pay box empty to use the default for their role. All amounts are in taka.</div>
 
       <div class="inv-card">
         <div class="inv-card-title">All entries this month <span class="inv-hint">${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}${rows.some(r => r.status === 'submitted') ? ` · <b style="color:var(--accent)">${rows.filter(r => r.status === 'submitted').length} waiting for your approval</b>` : ''}</span></div>
@@ -9114,7 +9153,7 @@
             <td style="white-space:nowrap">${r.status === 'submitted' ? `<button class="btn btn-secondary btn-sm" onclick="wlApprove('${ie(r.id)}')" title="Submitted by ${ie(r.person)}">✓ Approve</button> ` : ''}<button class="inv-item-del" title="Delete entry" onclick="wlDelete('${ie(r.id)}')">✕</button></td></tr>`).join('')}
         </tbody></table></div>` : `<div class="wl-none">Nothing logged for this month yet.</div>`}
       </div>`;
-    el.innerHTML = html;
+    el.innerHTML = html; wlPricesPaint();
     const sel = document.getElementById('wlPerson');
     if (sel) sel.onchange = () => { if (sel.value === '__new') wlNewPerson(); };
   }
@@ -9192,18 +9231,18 @@
   function wlCsv() {
     const pk = WL.period, rows = WL.rows.filter(r => r.period === pk);
     const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-    const fx = wlFx(), usd = n => Math.round(n * 100) / 100, bdt = n => Math.round(n * fx);
-    const lines = [['Summary for ' + periodKeyToLabel(pk)], ['Exchange rate: 1 USD = ' + fx + ' BDT'], [], ['Role', 'Name', 'Amount', 'Unit', 'Rate (USD)', 'Pay (USD)', 'Pay (BDT)']];
+    const bdt = n => Math.round(n);
+    const lines = [['Summary for ' + periodKeyToLabel(pk)], ['All amounts are in taka (BDT)'], [], ['Role', 'Name', 'Amount', 'Unit', 'Rate (BDT)', 'Pay (BDT)']];
     Object.entries(WL_ROLES).forEach(([role, R]) => {
       const t = {}; rows.filter(r => r.role === role).forEach(r => t[r.person] = (t[r.person] || 0) + wlNum(r.qty));
-      Object.entries(t).sort().forEach(([n, v]) => lines.push([R.one, n, v, R.unit, wlRate(role, n), usd(v * wlRate(role, n)), bdt(v * wlRate(role, n))]));
+      Object.entries(t).sort().forEach(([n, v]) => lines.push([R.one, n, v, R.unit, wlRate(role, n), bdt(v * wlRate(role, n))]));
     });
     const groups = wlEditorGroups(pk);
     if (groups.length) {
-      lines.push([], ['Editors — per project'], ['Editor', 'Project', 'Client', 'Status', 'Minutes', 'Rate per minute (USD)', 'Extra (USD)', 'Pay (USD)', 'Pay (BDT)']);
+      lines.push([], ['Editors — per project'], ['Editor', 'Project', 'Client', 'Status', 'Minutes', 'Price per minute (BDT)', 'Extra (BDT)', 'Pay (BDT)']);
       groups.forEach(g => {
-        g.items.forEach(({ r, c }) => lines.push([g.name, mfTitle(r), r.client || '', r.status || '', c.minutes, c.rate, c.extra, usd(c.total), bdt(c.total)]));
-        lines.push([g.name + ' total', '', '', '', g.minutes, '', '', usd(g.pay), bdt(g.pay)]);
+        g.items.forEach(({ r, c }) => lines.push([g.name, mfTitle(r), r.client || '', r.status || '', c.minutes, c.none ? 'no price' : c.rate, c.extra, bdt(c.total)]));
+        lines.push([g.name + ' total', '', '', '', g.minutes, '', '', bdt(g.pay)]);
       });
     }
     lines.push([], ['Thumbnails & scripts — all entries'], ['Date', 'Name', 'Role', 'Amount', 'Unit', 'Client', 'Note']);

@@ -62,11 +62,11 @@ On the **Editors** board you can also click a project's revenue and press **Remo
 **Editors (paid per project)**
 - On the **Editors** board, set each project's **Client** while you assign the editor. Only admins see the Client column. Editors never receive client names at all.
 - In **Work Log**, every project assigned that month is listed under its editor. Type the **minutes**, and the pay is worked out automatically.
-- Rates are used in this order:
-  1. a rate typed on that one project
-  2. the editor's special rate for that client (under **⚙ Rates**)
-  3. the editor's usual rate
-  4. the default rate for all editors
+- Set prices in the **💰 Editor prices** table: clients down the side, editors across the top, in **taka per minute**. For example, ৳200 for one editor and ৳160 for another on the same client. It saves by itself.
+- **Usual price** is what an editor gets for any client you leave empty.
+- Boxes that still need a price are yellow, and a note lists the projects counting as ৳0.
+- To pay one project differently, type a price in that project's box. It wins over the table.
+- A new price also changes the pay shown for earlier months. Use **⬇ Download month** first if you need to keep a month as it was.
 - Add an **Extra** amount on any project that needs bonus pay, such as an advanced edit.
 
 **Designers and scriptwriters**
